@@ -23,6 +23,10 @@ $test = <<<'XX'
 	function ($arg1, $arg2) use ($var1, &$var2) {
 	    return 'closure body';
 	},
+
+	function () {} + 2,
+
+	(function () {})(),
 	XX;
 
 $node = parseCode($test);
@@ -34,7 +38,9 @@ Assert::same(
 );
 
 __halt_compiler();
-$closureWithArgs = fn($arg1, $arg2) => 'closure body',
+$closureWithArgs = (fn($arg1, $arg2) => 'closure body'),
 fn($arg1) => 'closure body',
 function ($arg1) use ($var1) {},
-function ($arg1, $arg2) use ($var1, &$var2) { return 'closure body'; }
+function ($arg1, $arg2) use ($var1, &$var2) { return 'closure body'; },
+function () {} + 2,
+(function () {})()

@@ -15,7 +15,7 @@ use Latte\Compiler\{Position, PrintContext};
 /**
  * Closure or arrow function (fn($x) => $x or function($x) use ($y) {}).
  */
-class ClosureNode extends ExpressionNode
+class ClosureNode extends ExpressionNode implements Php\OperatorNode
 {
 	public function __construct(
 		public bool $byRef,
@@ -35,22 +35,40 @@ class ClosureNode extends ExpressionNode
 
 	public function print(PrintContext $context): string
 	{
-		$usesByRef = false;
-		foreach ($this->uses as $use) {
-			$usesByRef = $usesByRef || $use->byRef;
-		}
-
-		return $this->expr && !$usesByRef
+		$arrowExpr = $this->getArrowExpr();
+		return $arrowExpr
 			? 'fn' . ($this->byRef ? '&' : '')
 				. '(' . $context->implode($this->params) . ')'
 				. ($this->returnType !== null ? ': ' . $this->returnType->print($context) : '')
 				. ' => '
-				. $this->expr->print($context)
+				. $arrowExpr->print($context)
 			: 'function ' . ($this->byRef ? '&' : '')
 				. '(' . $context->implode($this->params) . ')'
 				. (!empty($this->uses) ? ' use (' . $context->implode($this->uses) . ')' : '')
 				. ($this->returnType !== null ? ' : ' . $this->returnType->print($context) : '')
 				. ($this->expr ? ' { return ' . $this->expr->print($context) . '; }' : ' {}');
+	}
+
+
+	public function getOperatorPrecedence(): array
+	{
+		// the body of an arrow function reaches as far as the code lets it, a block one is closed by braces
+		return $this->getArrowExpr()
+			? [10, self::AssocRight]
+			: [PHP_INT_MAX, self::AssocLeft];
+	}
+
+
+	/** Returns the body when the closure prints as an arrow function, null when it prints as a block. */
+	private function getArrowExpr(): ?ExpressionNode
+	{
+		foreach ($this->uses as $use) {
+			if ($use->byRef) {
+				return null;
+			}
+		}
+
+		return $this->expr;
 	}
 
 
