@@ -9,6 +9,7 @@ namespace Latte\Sandbox\Nodes;
 
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\Compiler\PrintContext;
+use Latte\Sandbox\SandboxExtension;
 
 
 /**
@@ -16,8 +17,6 @@ use Latte\Compiler\PrintContext;
  */
 class PropertyFetchNode extends Expression\PropertyFetchNode
 {
-	use MemberAccess;
-
 	public function __construct(Expression\PropertyFetchNode $from)
 	{
 		parent::__construct($from->object, $from->name, $from->nullsafe, $from->position);
@@ -26,11 +25,11 @@ class PropertyFetchNode extends Expression\PropertyFetchNode
 
 	public function print(PrintContext $context): string
 	{
-		[$name, $member] = $this->printName($context, $this->name);
+		[$name, $member] = SandboxExtension::printCheckedMember($context, $this->name);
 		return '$this->global->sandbox->prop('
 			. $this->object->print($context) . ', '
 			. $name . ')'
-			. $this->printOperator()
+			. ($this->hasNullsafe() ? '?->' : '->') // short-circuiting of a nullsafe chain ends at the check
 			. $member;
 	}
 }

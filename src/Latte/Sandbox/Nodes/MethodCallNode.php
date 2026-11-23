@@ -9,6 +9,7 @@ namespace Latte\Sandbox\Nodes;
 
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\Compiler\PrintContext;
+use Latte\Sandbox\SandboxExtension;
 
 
 /**
@@ -16,8 +17,6 @@ use Latte\Compiler\PrintContext;
  */
 class MethodCallNode extends Expression\MethodCallNode
 {
-	use MemberAccess;
-
 	public function __construct(Expression\MethodCallNode $from)
 	{
 		parent::__construct($from->object, $from->name, $from->args, $from->nullsafe, $from->position);
@@ -34,11 +33,11 @@ class MethodCallNode extends Expression\MethodCallNode
 				. ($args === '...' ? '' : "($args)");
 		}
 
-		[$name, $member] = $this->printName($context, $this->name);
+		[$name, $member] = SandboxExtension::printCheckedMember($context, $this->name);
 		return '$this->global->sandbox->method('
 			. $this->object->print($context) . ', '
 			. $name . ')'
-			. $this->printOperator()
+			. ($this->hasNullsafe() ? '?->' : '->') // short-circuiting of a nullsafe chain ends at the check
 			. $member
 			. '(' . ($this->args ? '...$this->global->sandbox->args(' . $context->implode($this->args) . ')' : '') . ')';
 	}

@@ -9,6 +9,7 @@ namespace Latte\Sandbox\Nodes;
 
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\Compiler\PrintContext;
+use Latte\Sandbox\SandboxExtension;
 
 
 /**
@@ -16,8 +17,6 @@ use Latte\Compiler\PrintContext;
  */
 class StaticPropertyFetchNode extends Expression\StaticPropertyFetchNode
 {
-	use MemberAccess;
-
 	public function __construct(Expression\StaticPropertyFetchNode $from)
 	{
 		parent::__construct($from->class, $from->name, $from->position);
@@ -26,7 +25,7 @@ class StaticPropertyFetchNode extends Expression\StaticPropertyFetchNode
 
 	public function print(PrintContext $context): string
 	{
-		[$name, $member] = $this->printName($context, $this->name);
+		[$name, $member] = SandboxExtension::printCheckedMember($context, $this->name);
 		return '$this->global->sandbox->prop('
 			. $context->memberAsString($this->class) . ', '
 			. $name . ')'

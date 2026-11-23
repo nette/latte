@@ -193,4 +193,27 @@ final class SandboxExtension extends Latte\Extension
 			}
 		}
 	}
+
+
+	/**
+	 * Prints a property or method name for a check and for the access that follows it,
+	 * evaluating a dynamic name once.
+	 * @return array{string, string}
+	 * @internal
+	 */
+	public static function printCheckedMember(
+		PrintContext $context,
+		Php\IdentifierNode|Php\NameNode|Php\ExpressionNode $name,
+	): array
+	{
+		if ($name instanceof Php\NameNode || $name instanceof Php\IdentifierNode) {
+			return [$context->encodeString((string) $name), (string) $name];
+		} elseif ($name instanceof Php\Scalar\StringNode) {
+			$string = $name->print($context);
+			return [$string, '{' . $string . '}'];
+		}
+
+		$var = '$ʟ_name' . $context->generateId();
+		return [$context->format("$var = %node", $name), '{' . $var . '}'];
+	}
 }

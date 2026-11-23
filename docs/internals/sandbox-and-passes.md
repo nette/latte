@@ -23,8 +23,8 @@ other pass), that traverses the AST in the **`leave`** phase and:
   by reference uses `iterableByRef`, which keeps the reference).
 
 `method()` and `prop()` only check and return the receiver; the access itself stays a
-native `->` or `?->`, so null handling and errors are PHP's own. Two traps follow, both
-handled in `Nodes\MemberAccess`. A dynamic name is evaluated once into a temporary:
+native `->` or `?->`, so null handling and errors are PHP's own. Two traps follow.
+A dynamic name is evaluated once into a temporary by `SandboxExtension::printCheckedMember()`:
 PHP reads the name of a write only after the right-hand side, so a second evaluation
 would check one name and write another. And PHP ends nullsafe short-circuiting at the
 argument of the check, so every link after a `?->` is printed as `?->` too.
