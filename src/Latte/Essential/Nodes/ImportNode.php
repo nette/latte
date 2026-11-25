@@ -38,9 +38,9 @@ class ImportNode extends StatementNode
 	public function print(PrintContext $context): string
 	{
 		return $context->format(
-			'$this->createTemplate(%raw, %node? + $this->params, "import")->render() %line;',
+			'$this->createTemplate(%raw, %raw? + $this->params, "import")->render() %line;',
 			$context->ensureString($this->file, 'Template name'),
-			$this->args,
+			$context->ensureArguments($this->args),
 			$this->position,
 		);
 	}

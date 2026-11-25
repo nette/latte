@@ -40,7 +40,11 @@ argument *together with its adjacent comma or plus* when it prints as `''`/`[]`/
 
 Temporary PHP variables use the **`$ʟ_` prefix** (a Unicode char users won't collide
 with), and `generateId()` returns a per-`PrintContext` counter for unique names when
-tags nest.
+tags nest. The sandbox relies on a template never setting them:
+`forbiddenVariablesPass` refuses such a variable, and
+`PrintContext::ensureArguments()` such a key among the arguments passed to another
+template or block, which end up in `extract()` (an unpacked or computed key is checked
+at runtime). A tag passing arguments of the template on must print them through it.
 
 ## `getIterator()` must yield references — a hard invariant
 

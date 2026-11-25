@@ -7,9 +7,9 @@
 
 namespace Latte\Compiler;
 
+use Latte\{CompileException, ContentType, Feature};
 use Latte\Compiler\Nodes\Php as Nodes;
 use Latte\Compiler\Nodes\Php\{Expression, OperatorNode, Scalar};
-use Latte\{ContentType, Feature};
 
 
 /**
@@ -317,5 +317,29 @@ final class PrintContext
 				$name,
 				$entity . ' must be a string, %s given.',
 			);
+	}
+
+
+	/**
+	 * Prints arguments passed to another template or block, which must not set internal variables.
+	 */
+	public function ensureArguments(Expression\ArrayNode $args): string
+	{
+		$dynamic = false;
+		foreach ($args->items as $item) {
+			$name = match (true) {
+				$item->key instanceof Nodes\IdentifierNode => $item->key->name,
+				$item->key instanceof Scalar\StringNode => $item->key->value,
+				default => null,
+			};
+			if ($name !== null && str_starts_with($name, 'ʟ_')) {
+				throw new CompileException("Forbidden variable \$$name.", $item->position);
+			}
+			$dynamic = $dynamic || $item->unpack || ($item->key && $name === null);
+		}
+
+		return $dynamic
+			? $this->format('LR\Helpers::checkArguments(%node)', $args)
+			: $args->print($this);
 	}
 }

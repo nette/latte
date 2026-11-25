@@ -42,7 +42,7 @@ class SandboxNode extends StatementNode
 			<<<'XX'
 				ob_start(fn() => '');
 				try {
-					$this->createTemplate(%raw, %node, 'sandbox')->renderToContentType(%dump) %line;
+					$this->createTemplate(%raw, %raw, 'sandbox')->renderToContentType(%dump) %line;
 				} catch (\Throwable $ʟ_e) {
 					if (isset($this->global->coreExceptionHandler)) {
 						ob_clean();
@@ -57,7 +57,7 @@ class SandboxNode extends StatementNode
 
 				XX,
 			$context->ensureString($this->file, 'Template name'),
-			$this->args,
+			$context->ensureArguments($this->args),
 			$context->getEscaper()->export(),
 			$this->position,
 		);

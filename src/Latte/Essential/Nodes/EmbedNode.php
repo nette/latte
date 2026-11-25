@@ -123,7 +123,7 @@ class EmbedNode extends StatementNode
 				<<<'XX'
 					$this->enterBlockLayer(%dump, get_defined_vars()) %line; %raw
 					try {
-						$this->createTemplate(%raw, %node, "embed")->renderToContentType(%dump) %1.line;
+						$this->createTemplate(%raw, %raw, "embed")->renderToContentType(%dump) %1.line;
 					} finally {
 						$this->leaveBlockLayer();
 					}
@@ -133,7 +133,7 @@ class EmbedNode extends StatementNode
 				$this->position,
 				$imports,
 				$context->ensureString($this->name, 'Template name'),
-				$this->args,
+				$context->ensureArguments($this->args),
 				$context->getEscaper()->export(),
 			)
 			: $context->format(
@@ -141,7 +141,7 @@ class EmbedNode extends StatementNode
 					$this->enterBlockLayer(%dump, get_defined_vars()) %line; %raw
 					$this->copyBlockLayer();
 					try {
-						$this->renderBlock(%raw, %node, %dump) %1.line;
+						$this->renderBlock(%raw, %raw, %dump) %1.line;
 					} finally {
 						$this->leaveBlockLayer();
 					}
@@ -151,7 +151,7 @@ class EmbedNode extends StatementNode
 				$this->position,
 				$imports,
 				$context->ensureString($this->name, 'Block name'),
-				$this->args,
+				$context->ensureArguments($this->args),
 				$context->getEscaper()->export(),
 			);
 	}

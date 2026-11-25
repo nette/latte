@@ -51,7 +51,7 @@ class ExtendsNode extends StatementNode
 	public function print(PrintContext $context): string
 	{
 		return $context->format('$this->parentName = %node;', $this->extends)
-			. ($this->args->items ? $context->format('$this->parentArgs = %node;', $this->args) : '');
+			. ($this->args->items ? $context->format('$this->parentArgs = %raw;', $context->ensureArguments($this->args)) : '');
 	}
 
 

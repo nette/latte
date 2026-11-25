@@ -55,9 +55,9 @@ class IncludeFileNode extends StatementNode
 		$content = $this->modifier->filters ? $context->format('%modifyContent($s)', $this->modifier) : '$s';
 		$content = $this->modifier->escape ? $content : $escaper->escapeMandatory($content, $this->position);
 		return $context->format(
-			'$this->createTemplate(%raw, %node? + $this->params, %dump)->renderToContentType(%raw) %line;',
+			'$this->createTemplate(%raw, %raw? + $this->params, %dump)->renderToContentType(%raw) %line;',
 			$context->ensureString($this->file, 'Template name'),
-			$this->args,
+			$context->ensureArguments($this->args),
 			$this->mode,
 			$content !== '$s'
 				? $context->format('function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %raw; }', $content)
