@@ -43,9 +43,9 @@ class FirstLastSepNode extends StatementNode
 	public function print(PrintContext $context): string
 	{
 		$cond = match ($this->name) {
-			'first' => '$iterator->isFirst',
-			'last' => '$iterator->isLast',
-			'sep' => '!$iterator->isLast',
+			'first' => '$ʟ_it->isFirst',
+			'last' => '$ʟ_it->isLast',
+			'sep' => '!$ʟ_it->isLast',
 		};
 		return $context->format(
 			$this->else

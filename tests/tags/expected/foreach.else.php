@@ -5,7 +5,7 @@
 ';
 
 		}
-		if ($iterator->isEmpty()) /* pos 4:2 */ {
+		if ($ʟ_it->isEmpty()) /* pos 4:2 */ {
 			echo '	empty
 ';
 

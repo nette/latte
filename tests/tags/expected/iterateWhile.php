@@ -5,11 +5,11 @@
 			echo LR\HtmlHelpers::escapeText($item) /* pos 3:6 */;
 			echo "\n";
 			do /* pos 4:2 */ {
-				if (!$iterator->hasNext() || !($item % 2)) {
+				if (!$ʟ_it->hasNext() || !($item % 2)) {
 					break;
 				}
-				$iterator->next();
-				[, $item] = [$iterator->key(), $iterator->current()];
+				$ʟ_it->next();
+				[, $item] = [$ʟ_it->key(), $ʟ_it->current()];
 				echo '		inner ';
 				echo LR\HtmlHelpers::escapeText($item) /* pos 5:9 */;
 				echo "\n";
@@ -36,11 +36,11 @@
 				echo LR\HtmlHelpers::escapeText($item) /* pos 15:9 */;
 				echo "\n";
 
-				if (!$iterator->hasNext() || !($item % 2)) {
+				if (!$ʟ_it->hasNext() || !($item % 2)) {
 					break;
 				}
-				$iterator->next();
-				[, $item] = [$iterator->key(), $iterator->current()];
+				$ʟ_it->next();
+				[, $item] = [$ʟ_it->key(), $ʟ_it->current()];
 			}
 			while (true);
 			echo '	post ';
@@ -67,11 +67,11 @@
 				echo LR\HtmlHelpers::escapeText($i) /* pos 25:16 */;
 				echo "\n";
 
-				if (!$iterator->hasNext() || !(true)) {
+				if (!$ʟ_it->hasNext() || !(true)) {
 					break;
 				}
-				$iterator->next();
-				[$key, [$i]] = [$iterator->key(), $iterator->current()];
+				$ʟ_it->next();
+				[$key, [$i]] = [$ʟ_it->key(), $ʟ_it->current()];
 			}
 			while (true);
 			echo '	post ';

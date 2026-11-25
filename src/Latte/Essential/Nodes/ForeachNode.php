@@ -73,7 +73,7 @@ class ForeachNode extends StatementNode
 	public function print(PrintContext $context): string
 	{
 		$content = $this->content->print($context);
-		$useIterator = $this->else || ($this->iterator ?? preg_match('#\$iterator\W|\Wget_defined_vars\W#', $content));
+		$useIterator = $this->else || ($this->iterator ?? preg_match('#\$iterator\W|\$ʟ_it->|\Wget_defined_vars\W#', $content));
 
 		$code = $context->format(
 			"foreach (%raw as %raw) %line { %raw\n}\n",
@@ -88,7 +88,7 @@ class ForeachNode extends StatementNode
 		if ($this->else) {
 			$code .= $context->format(
 				"if (%raw) %line { %node\n}\n",
-				$useIterator ? '$iterator->isEmpty()' : $context->format('empty(%node)', $this->expression),
+				$useIterator ? '$ʟ_it->isEmpty()' : $context->format('empty(%node)', $this->expression),
 				$this->tagRanges[1] ?? null,
 				$this->else,
 			);
