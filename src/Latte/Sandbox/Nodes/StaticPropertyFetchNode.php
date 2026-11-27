@@ -25,7 +25,7 @@ class StaticPropertyFetchNode extends Expression\StaticPropertyFetchNode
 
 	public function print(PrintContext $context): string
 	{
-		[$name, $member] = SandboxExtension::printCheckedMember($context, $this->name);
+		[$name, $member] = SandboxExtension::printCheckedMember($context, $this->name, toString: true);
 		return '$this->global->sandbox->prop('
 			. $context->memberAsString($this->class) . ', '
 			. $name . ')'
