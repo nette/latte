@@ -7,7 +7,7 @@
 		echo "\n";
 		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($this->global->sandbox->prop($obj, 'prop')->prop, 'prop')->prop) /* line %d% */;
 		echo "\n";
-		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($this->global->sandbox->prop($obj, 'prop')->prop, $ʟ_name0 = $prop)->{$ʟ_name0}) /* line %d% */;
+		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($this->global->sandbox->prop($obj, 'prop')->prop, $ʟ_name0 = (string) $prop)->{$ʟ_name0}) /* line %d% */;
 		echo "\n";
 		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($this->global->sandbox->prop($obj, 'prop')->prop, 'prop')->{'prop'}) /* line %d% */;
 		echo "\n";
@@ -17,7 +17,7 @@
 		echo "\n";
 		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($this->global->sandbox->prop($obj, 'prop')->prop[$x], 'prop')->prop) /* line %d% */;
 		echo "\n";
-		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($this->global->sandbox->prop($obj, 'prop')->prop['x'], $ʟ_name1 = $prop)->{$ʟ_name1}) /* line %d% */;
+		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($this->global->sandbox->prop($obj, 'prop')->prop['x'], $ʟ_name1 = (string) $prop)->{$ʟ_name1}) /* line %d% */;
 		echo "\n";
 		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($this->global->sandbox->prop($obj, 'prop')->prop['x'], 'prop')->{'prop'}) /* line %d% */;
 		echo "\n";
@@ -29,9 +29,9 @@
 		echo "\n";
 		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($this->global->sandbox->prop($obj, 'prop')->{'prop'}, 'prop')->prop) /* line %d% */;
 		echo "\n";
-		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($obj, $ʟ_name2 = $prop)->{$ʟ_name2}) /* line %d% */;
+		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($obj, $ʟ_name2 = (string) $prop)->{$ʟ_name2}) /* line %d% */;
 		echo "\n";
-		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($obj, $ʟ_name3 = $prop)->{$ʟ_name3}[$x]) /* line %d% */;
+		echo LR\Filters::escapeHtmlText($this->global->sandbox->prop($obj, $ʟ_name3 = (string) $prop)->{$ʟ_name3}[$x]) /* line %d% */;
 		echo '
 -';
 %A%

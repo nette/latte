@@ -8,6 +8,7 @@
 namespace Latte\Sandbox\Nodes;
 
 use Latte\Compiler\{Node, PrintContext};
+use Latte\Compiler\Nodes\Php\Expression\CastNode;
 use Latte\Compiler\Nodes\Php\{IdentifierNode, NameNode};
 use Latte\Compiler\Nodes\Php\Scalar\StringNode;
 
@@ -19,7 +20,7 @@ use Latte\Compiler\Nodes\Php\Scalar\StringNode;
 trait MemberAccess
 {
 	/**
-	 * Prints the name for the check and for the access, so that a dynamic name is evaluated once.
+	 * Prints the name for the check and for the access, so that a dynamic name is evaluated and converted to string once.
 	 * @return array{string, string}
 	 */
 	private function printName(PrintContext $context, Node $name): array
@@ -31,6 +32,6 @@ trait MemberAccess
 		}
 
 		$var = '$ʟ_name' . $context->generateId();
-		return [$context->format("$var = %node", $name), '{' . $var . '}'];
+		return [$context->format("$var = %node", new CastNode('string', $name)), '{' . $var . '}'];
 	}
 }
