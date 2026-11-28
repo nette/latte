@@ -38,7 +38,7 @@ final class Template%a% extends Latte\Runtime\Template
 		echo 'd"></span>
 
 <span';
-		echo LR\HtmlHelpers::formatAttribute(' onclick', $x) /* pos %d%:%d% */;
+		echo LR\HtmlHelpers::formatJsAttribute(' onclick', $x) /* pos %d%:%d% */;
 		echo ' ';
 		echo (LR\Helpers::convertTrusted($ʟ_val = $x, 'html/tag') ?? LR\HtmlHelpers::escapeTag($ʟ_val)) /* pos %d%:%d% */;
 		echo '></span>

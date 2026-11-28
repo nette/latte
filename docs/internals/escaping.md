@@ -30,7 +30,7 @@ layers that must stay in sync**.
   `Runtime\Template` both when including into an incompatible target type and as
   the block content-type compatibility predicate (`Escaper::canBeOverridden()`, which
   leaves out the `JsLiterals` table of convertors into a JS string literal) — `escape()`
-  consults `getConvertor` only for HTML objects (see below), never for strings. The two
+  consults `getConvertor` only for trusted objects (see below), never for strings. The two
   tables even use **different key spaces** (state constants vs. `export()`-style composite
   strings), which is exactly how they can silently diverge.
 
@@ -43,16 +43,22 @@ a JS template) becomes a JS string literal, never code, like a value printed ins
 but `{include}` cannot tell it forms one. CSS has no such literal, so text and HTML
 cannot be included into `<style>` or `style` at all.
 
-## Printing an HTML object converts it like included HTML
+## Printing converts from the content type of the value
 
-An `HtmlStringable` object (`Html`, also `Nette\HtmlStringable`) printed into a context
-behaves like `{include}` of HTML there: `Helpers::convertTrusted()` takes the convertor from
-`Escaper::getConvertor()` (with `JsLiterals`), so the `Convertors` table is the only place
-of these rules. Where the table has no convertor from `html` (CSS, iCal, inside a tag,
-`<script>` of an unknown type), it returns null and the escaper prints the object as a
-string. Three outputs differ from the table: a `text` template keeps the markup, in XML the
-object is XML (`{capture}` relies on it, so the `xml` convertors apply and never the
-XML/HTML bridge), and `Nette\HtmlStringable` is a plain string in an attribute and in XML.
+Every printed value has a content type: a plain string is `text`, an `HtmlStringable` object
+(`TrustedHtml`, also `Nette\HtmlStringable`) is `html`, a `TrustedJavaScript`, `TrustedCss` or
+`TrustedXml` (subclasses included) has the type of its class. Printing a trusted object
+behaves exactly like `{include}` of a template of that type: `Helpers::convertTrusted()`
+takes the convertor from `Escaper::getConvertor()` (with `JsLiterals` and the deprecated
+XML/HTML bridge) and the same type passes unchanged. The `Convertors` table is the only
+place of these rules.
+
+A missing convertor throws for JavaScript, CSS and XML instead of falling back to escaping.
+For an HTML object without a convertor (CSS, iCal, inside a tag, `<script>` of an unknown
+type) `convertTrusted()` returns null and the escaper prints the object as a string. Three of
+its outputs differ from the table: a `text` template keeps the markup, in XML the object is
+XML (`{capture}` relies on it, so the `xml` convertors apply and never the XML/HTML bridge),
+and `Nette\HtmlStringable` is a plain string in an attribute and in XML.
 
 - `Escaper::escape()` passes every printed value with its context to
   `Helpers::convertTrusted()`:
@@ -65,13 +71,16 @@ XML/HTML bridge), and `Nette\HtmlStringable` is a plain string in an attribute a
   outside parentheses, as they bind weaker than the assignment: `%node` puts them in by
   itself, code written into `%escape()` has to.
 - The context is `export()`, so **a state `escape()` handles must export a name the table
-  knows**, otherwise an HTML object printed there is not converted.
+  knows**, otherwise every trusted object printed there throws.
 - `Helpers::convertTrusted()` returns null for any other value, which falls through to
   the escaper. `escapeMandatory()` (`|noescape`) does not convert, it casts to a string.
 - The formatters of dynamic attributes and `n:attr` get the raw value, so they convert
   inside, after branching on null, bool and array and instead of escaping; converting
-  in front of them would escape twice. `formatSrcdocAttribute` uses the context
-  `html/attr/html`, `XmlHelpers::formatAttribute` `xml/attr` and the rest `html/attr`.
+  in front of them would escape twice. The context follows the attribute type:
+  `formatJsAttribute` uses `html/attr/js`, `formatStyleAttribute` `html/attr/css`,
+  `formatSrcdocAttribute` `html/attr/html`, `XmlHelpers::formatAttribute` `xml/attr` and
+  the rest `html/attr`. A plain string as the whole value of a code attribute is still code,
+  and an HTML object there is converted into `html/attr` (the argument `$htmlContext`).
 - Values nested in arrays (class lists, style arrays, JSON) are not converted.
 - The escapers recognize an HTML object as well, each by a condition of its own that
   repeats a row of the table. It serves code that calls an escaper directly; a print
@@ -195,7 +204,7 @@ element's `restoreEscape()` and leak the context past the element.
 A whole HTML attribute generated from an expression (`Html\ExpressionAttributeNode`)
 is not escaped via `Escaper` at all. The node picks a
 `Runtime\HtmlHelpers::format*Attribute` method at compile time — the attribute *type*
-(`bool`/`tristate`/`valuedBool`/`list`/`data`/`aria`/`style`/`srcdoc`) comes from the attribute name via
+(`bool`/`tristate`/`valuedBool`/`list`/`data`/`aria`/`js`/`style`/`srcdoc`) comes from the attribute name via
 `classifyAttributeType`, or is forced by an attribute modifier: `|toggle` anywhere in
 the chain, `|json` only as the **last** modifier (`json` never comes from the
 attribute name). Any non-HTML content type falls back to

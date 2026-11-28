@@ -10,7 +10,7 @@ namespace Latte\Runtime;
 use Latte;
 use Latte\{ContentType, RuntimeException};
 use Nette;
-use function is_string;
+use function is_string, sprintf;
 use const JSON_INVALID_UTF8_SUBSTITUTE, JSON_THROW_ON_ERROR, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE;
 
 
@@ -84,19 +84,45 @@ class Helpers
 
 
 	/**
-	 * Converts an HTML object into the context like included HTML, or returns null for a value left to the escaper.
+	 * Converts trusted content into the context like an included template of its type, or returns null for a value
+	 * left to the escaper. An HTML object is converted into $htmlContext, when given.
 	 */
-	public static function convertTrusted(mixed $value, string $context): ?string
+	public static function convertTrusted(mixed $value, string $context, ?string $htmlContext = null): ?string
 	{
 		if (!$value instanceof \Stringable) {
 			return null;
 		}
 
-		$own = $value instanceof HtmlStringable;
-		if (!$own && !$value instanceof Nette\HtmlStringable) {
+		if ($value instanceof HtmlStringable || $value instanceof Nette\HtmlStringable) {
+			return self::convertHtml($value, $htmlContext ?? $context);
+		}
+
+		$type = match (true) {
+			$value instanceof TrustedJavaScript => ContentType::JavaScript,
+			$value instanceof TrustedCss => ContentType::Css,
+			$value instanceof TrustedXml => ContentType::Xml,
+			default => null,
+		};
+		if ($type === null) {
 			return null;
 		}
 
+		$convertor = Latte\Compiler\Escaper::getConvertor($type, $context) ?? throw new RuntimeException(sprintf(
+			'Cannot print %s in context %s, content type %s cannot be converted to it.',
+			get_debug_type($value),
+			strtoupper($context),
+			strtoupper($type),
+		));
+		return $convertor((string) $value);
+	}
+
+
+	/**
+	 * Converts an HTML object into the context like included HTML, or returns null where the escaper prints it.
+	 */
+	private static function convertHtml(HtmlStringable|Nette\HtmlStringable $value, string $context): ?string
+	{
+		$own = $value instanceof HtmlStringable;
 		$type = str_starts_with($context, 'xml')
 			? ContentType::Xml // an HTML object is XML there, which {capture} in XML relies on
 			: ContentType::Html;

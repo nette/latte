@@ -8,10 +8,10 @@
 		echo LR\HtmlHelpers::formatAttribute(' val', $xss) /* pos %d%:%d% */;
 		echo ' > </p>
 <p';
-		echo LR\HtmlHelpers::formatAttribute(' onclick', $xss) /* pos %d%:%d% */;
+		echo LR\HtmlHelpers::formatJsAttribute(' onclick', $xss) /* pos %d%:%d% */;
 		echo '> </p>
 <p';
-		echo LR\HtmlHelpers::formatAttribute(' ONCLICK', $xss) /* pos %d%:%d% */;
+		echo LR\HtmlHelpers::formatJsAttribute(' ONCLICK', $xss) /* pos %d%:%d% */;
 		echo ' ';
 		echo (LR\Helpers::convertTrusted($ʟ_val = $xss, 'html/tag') ?? LR\HtmlHelpers::escapeTag($ʟ_val)) /* pos %d%:%d% */;
 		echo '> </p>
