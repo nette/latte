@@ -85,7 +85,8 @@ class Helpers
 
 	/**
 	 * Converts trusted content into the context like an included template of its type, or returns null for a value
-	 * left to the escaper. An HTML object is converted into $htmlContext, when given.
+	 * left to the escaper. An HTML object is converted into $htmlContext, when given; printing it is deprecated
+	 * where that differs from converting it into the context.
 	 */
 	public static function convertTrusted(mixed $value, string $context, ?string $htmlContext = null): ?string
 	{
@@ -94,7 +95,11 @@ class Helpers
 		}
 
 		if ($value instanceof HtmlStringable || $value instanceof Nette\HtmlStringable) {
-			return self::convertHtml($value, $htmlContext ?? $context);
+			$htmlContext ??= $context;
+			if ($context !== 'html') {
+				self::deprecateHtmlPrint($value, $context, $htmlContext);
+			}
+			return self::convertHtml($value, $htmlContext);
 		}
 
 		$type = match (true) {
@@ -134,6 +139,37 @@ class Helpers
 				? $convertor($value->__toString())
 				: null,
 		};
+	}
+
+
+	/**
+	 * Deprecates printing an HTML object where the output differs from converting it into the context.
+	 */
+	private static function deprecateHtmlPrint(
+		HtmlStringable|Nette\HtmlStringable $value,
+		string $context,
+		string $printedAs,
+	): void
+	{
+		if (!$value instanceof HtmlStringable && $printedAs === 'html/attr') {
+			return; // a plain string there
+		}
+
+		$type = str_starts_with($context, 'xml') ? ContentType::Xml : ContentType::Html;
+		$outcome = match (true) {
+			Latte\Compiler\Escaper::getConvertor($type, $context) === null
+				=> 'throw an exception because content type HTML cannot be converted to it',
+			$context === ContentType::Text, $printedAs !== $context => 'be converted from content type HTML, which changes the output',
+			default => null,
+		};
+		if ($outcome !== null) {
+			trigger_error(sprintf(
+				'Printing %s in context %s is deprecated, it will %s.',
+				get_debug_type($value),
+				strtoupper($context),
+				$outcome,
+			), E_USER_DEPRECATED);
+		}
 	}
 
 

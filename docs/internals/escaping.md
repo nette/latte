@@ -82,6 +82,13 @@ and `Nette\HtmlStringable` is a plain string in an attribute and in XML.
   the rest `html/attr`. A plain string as the whole value of a code attribute is still code,
   and an HTML object there is converted into `html/attr` (the argument `$htmlContext`).
 - Values nested in arrays (class lists, style arrays, JSON) are not converted.
+- Printing an HTML object is deprecated (`E_USER_DEPRECATED`, the output stays) where the
+  output differs from the table: where no convertor from `html` exists (CSS, iCal, inside a
+  tag, `<script>` of an unknown type), in a `text` template, and as the whole value of a
+  code attribute, where `$htmlContext` differs from the context. This is what tells the
+  deprecated `onclick={$h}` from `onclick="f({$h})"`, which shares its context and agrees
+  with the table. In XML the check uses the `xml` convertors, as the conversion does.
+  `Nette\HtmlStringable` is checked too, except in an attribute, where it is a plain string.
 - The escapers recognize an HTML object as well, each by a condition of its own that
   repeats a row of the table. It serves code that calls an escaper directly; a print
   compiled by `escape()` and the formatters do not depend on it.

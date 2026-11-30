@@ -34,16 +34,29 @@ Assert::same('&quot;&lt;b&gt;a &amp;amp; b&lt;\/b&gt;&quot;', Helpers::convertTr
 Assert::same('<b title="x">a &amp; b</b> {{ </script> </textarea> -->', Helpers::convertTrusted($html, 'xml'));
 Assert::same('a &amp; b {{   --&gt;', Helpers::convertTrusted($html, 'xml/attr'));
 
-// no convertor, left to the escaper
-Assert::null(Helpers::convertTrusted($html, 'html/attr/css'));
-Assert::null(Helpers::convertTrusted($html, 'html/raw/css'));
-Assert::null(Helpers::convertTrusted($html, 'html/raw/text'));
-Assert::null(Helpers::convertTrusted($html, 'html/tag'));
-Assert::null(Helpers::convertTrusted($html, 'css'));
-Assert::null(Helpers::convertTrusted($html, 'ical'));
+// no convertor, left to the escaper, which is deprecated
+foreach (['html/attr/css', 'html/raw/css', 'html/raw/text', 'html/tag', 'css', 'ical'] as $context) {
+	Assert::error(
+		fn() => Assert::null(Helpers::convertTrusted($html, $context)),
+		E_USER_DEPRECATED,
+		'Printing Latte\Runtime\TrustedHtml in context ' . strtoupper($context)
+		. ' is deprecated, it will throw an exception because content type HTML cannot be converted to it.',
+	);
+}
 
-// a text template keeps the markup
-Assert::null(Helpers::convertTrusted($html, 'text'));
+// a text template keeps the markup, which is deprecated
+Assert::error(
+	fn() => Assert::null(Helpers::convertTrusted($html, 'text')),
+	E_USER_DEPRECATED,
+	'Printing Latte\Runtime\TrustedHtml in context TEXT is deprecated, it will be converted from content type HTML, which changes the output.',
+);
+
+// the whole value of a code attribute is converted as an attribute, which is deprecated
+Assert::error(
+	fn() => Assert::same('a &amp; b &#123;&#123;   --&gt;', Helpers::convertTrusted($html, 'html/attr/js', htmlContext: 'html/attr')),
+	E_USER_DEPRECATED,
+	'Printing Latte\Runtime\TrustedHtml in context HTML/ATTR/JS is deprecated, it will be converted from content type HTML, which changes the output.',
+);
 
 // Nette\HtmlStringable is a plain string in an attribute and in XML
 Assert::null(Helpers::convertTrusted($nette, 'html/attr'));
