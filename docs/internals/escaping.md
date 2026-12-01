@@ -271,6 +271,13 @@ the content type, an HTML object in any markup (`{capture}` creates one in XML t
 `TrustedJavaScript` in `<script>` (`html/raw/js`) stays an object. Filters recognize only
 Latte's `HtmlStringable` as HTML, `Nette\HtmlStringable` is an ordinary object to them.
 
+The filters `|escapeHtml`, `|escapeJs`, `|escapeXml`, `|escapeCss`, `|escapeICal` and
+`|escapeHtmlComment` behave like a print into a template of their content type (`html`,
+`js`, `xml`, `css`, `ical`, `html/comment`): `convertTrusted()` first, the escaper for
+anything else. Trusted content of that type passes unchanged, so `{$text|escapeHtml}` takes
+a string as well as `TrustedHtml`; another type is converted or throws. The result is a
+plain string, which the context of the print escapes again.
+
 The class ⇔ type mapping lives only in `Runtime\Helpers::getTrustedType()` (an object to
 its type, any `HtmlStringable` to `html`) and `getTrustedClass()` (a type to its class);
 `convertTrusted()`, `FilterExecutor` and `Engine::renderToTrusted()` call them.

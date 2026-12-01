@@ -110,6 +110,9 @@ final class CoreExtension extends Latte\Extension
 
 	public function getFilters(): array
 	{
+		// converts trusted content like a print into the content type and escapes anything else
+		$escaper = fn(string $contentType, \Closure $escape): \Closure
+			=> fn(mixed $value): string => Latte\Runtime\Helpers::convertTrusted($value, $contentType) ?? $escape($value);
 		return [
 			'batch' => $this->filters->batch(...),
 			'breakLines' => $this->filters->breaklines(...),
@@ -127,13 +130,13 @@ final class CoreExtension extends Latte\Extension
 			'datastream' => $this->filters->dataStream(...),
 			'date' => $this->filters->date(...),
 			'escape' => Latte\Runtime\Helpers::nop(...),
-			'escapeCss' => Latte\Runtime\Helpers::escapeCss(...),
-			'escapeHtml' => Latte\Runtime\HtmlHelpers::escapeText(...),
-			'escapeHtmlComment' => Latte\Runtime\HtmlHelpers::escapeComment(...),
-			'escapeICal' => Latte\Runtime\Helpers::escapeICal(...),
-			'escapeJs' => Latte\Runtime\Helpers::escapeJs(...),
+			'escapeCss' => $escaper('css', Latte\Runtime\Helpers::escapeCss(...)),
+			'escapeHtml' => $escaper('html', Latte\Runtime\HtmlHelpers::escapeText(...)),
+			'escapeHtmlComment' => $escaper('html/comment', Latte\Runtime\HtmlHelpers::escapeComment(...)),
+			'escapeICal' => $escaper('ical', Latte\Runtime\Helpers::escapeICal(...)),
+			'escapeJs' => $escaper('js', Latte\Runtime\Helpers::escapeJs(...)),
 			'escapeUrl' => 'rawurlencode',
-			'escapeXml' => Latte\Runtime\XmlHelpers::escapeText(...),
+			'escapeXml' => $escaper('xml', Latte\Runtime\XmlHelpers::escapeText(...)),
 			'explode' => $this->filters->explode(...),
 			'filter' => $this->filters->filter(...),
 			'first' => $this->filters->first(...),

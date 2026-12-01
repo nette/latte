@@ -32,13 +32,13 @@ survives regeneration.
 | `datastream` | `Filters::dataStream` |  | lowercase alias of `dataStream` |
 | `date` | `Filters::date` |  |  |
 | `escape` | `Helpers::nop` |  | runtime nop, the real escaper is chosen by the compile-time context (see [escaping internals](../internals/escaping.md)) |
-| `escapeCss` | `Helpers::escapeCss` |  |  |
-| `escapeHtml` | `HtmlHelpers::escapeText` |  |  |
-| `escapeHtmlComment` | `HtmlHelpers::escapeComment` |  |  |
-| `escapeICal` | `Helpers::escapeICal` |  |  |
-| `escapeJs` | `Helpers::escapeJs` |  |  |
+| `escapeCss` | `closure in CoreExtension` |  | `Helpers::escapeCss`, trusted content is converted like a print into `css` |
+| `escapeHtml` | `closure in CoreExtension` |  | `HtmlHelpers::escapeText`, trusted content is converted like a print into `html` |
+| `escapeHtmlComment` | `closure in CoreExtension` |  | `HtmlHelpers::escapeComment`, trusted content is converted like a print into `html/comment` |
+| `escapeICal` | `closure in CoreExtension` |  | `Helpers::escapeICal`, trusted content is converted like a print into `ical` |
+| `escapeJs` | `closure in CoreExtension` |  | `Helpers::escapeJs`, trusted content is converted like a print into `js` |
 | `escapeUrl` | `rawurlencode()` |  |  |
-| `escapeXml` | `XmlHelpers::escapeText` |  |  |
+| `escapeXml` | `closure in CoreExtension` |  | `XmlHelpers::escapeText`, trusted content is converted like a print into `xml` |
 | `explode` | `Filters::explode` |  |  |
 | `filter` | `Filters::filter` |  |  |
 | `first` | `Filters::first` |  |  |
