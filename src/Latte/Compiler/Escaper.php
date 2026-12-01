@@ -107,6 +107,9 @@ class Escaper
 		self::JavaScript => 'Helpers::escapeJs',
 	];
 
+	/** @var array<string, \Closure> */
+	private static array $runtimeFunctions = [];
+
 	private string $state = '';
 	private string $subType = '';
 
@@ -325,9 +328,9 @@ class Escaper
 	{
 		return match (true) {
 			$source === $dest => Helpers::nop(...),
-			isset(self::Convertors[$source][$dest]) => 'Latte\Runtime\\' . self::Convertors[$source][$dest],
+			isset(self::Convertors[$source][$dest]) => self::getRuntimeFunction(self::Convertors[$source][$dest]),
 			$literals && in_array($source, [self::Text, self::HtmlText], true) && isset(self::JsLiterals[$dest])
-				=> 'Latte\Runtime\\' . self::JsLiterals[$dest],
+				=> self::getRuntimeFunction(self::JsLiterals[$dest]),
 			$source === self::HtmlAttribute . '/' . self::HtmlText => ($convertor = self::findConvertor(self::HtmlText, $dest, $literals))
 				? fn(string $s): string => $convertor(HtmlHelpers::convertHtmlAttrToHtml($s))
 				: null,
@@ -365,6 +368,20 @@ class Escaper
 			), E_USER_DEPRECATED);
 		}
 		return $convertor;
+	}
+
+
+	/**
+	 * Returns the function of the runtime as a closure, which is created once.
+	 */
+	private static function getRuntimeFunction(string $name): \Closure
+	{
+		if (!isset(self::$runtimeFunctions[$name])) {
+			[$class, $method] = explode('::', $name);
+			self::$runtimeFunctions[$name] = ('Latte\Runtime\\' . $class)::$method(...);
+		}
+
+		return self::$runtimeFunctions[$name];
 	}
 
 
