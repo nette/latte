@@ -3,11 +3,11 @@
 		echo 'vars
 
 ';
-		echo LR\HtmlHelpers::escapeText($var['x']) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $var['x'], 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($this->global->sandbox->prop($var['' . change(...$this->global->sandbox->args(10 + inner()))], 'prop')->prop) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $this->global->sandbox->prop($var['' . change(...$this->global->sandbox->args(10 + inner()))], 'prop')->prop, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($this->global->sandbox->method($var[0 + 1], 'method')->method()) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $this->global->sandbox->method($var[0 + 1], 'method')->method(), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo '
 -';
 %A%

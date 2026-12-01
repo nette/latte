@@ -21,7 +21,7 @@ Assert::contains('<?xml version="3.0"?>', $latte->compile('<?xml version="3.0"?>
 Assert::match(<<<'XX'
 	%A%
 			echo '<?xml version="';
-			echo LR\HtmlHelpers::escapeTag($var) /* pos 1:16 */;
+			echo (LR\Helpers::convertTrusted($ʟ_val = $var, 'html/bogus') ?? LR\HtmlHelpers::escapeTag($ʟ_val)) /* pos 1:16 */;
 			echo '"?>';
 	%A%
 	XX, $latte->compile('<?xml version="{$var}"?>'));

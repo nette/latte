@@ -18,7 +18,7 @@ pre
 </textarea>
 
 Parent: ';
-		echo LR\HtmlHelpers::escapeText(($this->global->fn->info)($this, )) /* pos 11:9 */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = ($this->global->fn->info)($this, ), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos 11:9 */;
 		echo "\n";
 	}
 }

@@ -34,11 +34,11 @@ b) ';
 		unset($ʟ_args);
 
 		echo '	Variables ';
-		echo LR\HtmlHelpers::escapeText($var1) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $var1, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo ', ';
-		echo LR\HtmlHelpers::escapeText(($this->filters->implode)($var2)) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = ($this->filters->implode)($var2), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo ', ';
-		echo LR\HtmlHelpers::escapeText($var3) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $var3, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
 	}
 }

@@ -7,13 +7,13 @@ final class Template%a% extends Latte\Runtime\Template
 	{
 %A%
 		echo '<p>Included file #2 (';
-		echo LR\HtmlHelpers::escapeText($localvar) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $localvar, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo ', ';
-		echo LR\HtmlHelpers::escapeText($hello) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $hello, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo ')</p>
 
 Parent: ';
-		echo LR\HtmlHelpers::escapeText(($this->global->fn->info)($this, )) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = ($this->global->fn->info)($this, ), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
 	}
 }

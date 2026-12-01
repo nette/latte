@@ -29,10 +29,10 @@ layers that must stay in sync**.
   runtime content-type conversion (`Helpers::convertTo`) and serves
   `Runtime\Template` both when including into an incompatible target type and as
   the block content-type compatibility predicate (`Escaper::canBeOverridden()`, which
-  leaves out the `JsLiterals` table of convertors into a JS string literal) — `escape()` does not consult
-  `getConvertor`. The two tables even use **different key spaces** (state constants
-  vs. `export()`-style composite strings), which is exactly how they can silently
-  diverge.
+  leaves out the `JsLiterals` table of convertors into a JS string literal) — `escape()`
+  consults `getConvertor` only for HTML objects (see below), never for strings. The two
+  tables even use **different key spaces** (state constants vs. `export()`-style composite
+  strings), which is exactly how they can silently diverge.
 
 **Therefore: changing escaping in only one layer is a silent hole.** A new content
 type or a changed escaping rule must be reflected in *both* `Compiler\Escaper` and the
@@ -42,6 +42,40 @@ a JS template) becomes a JS string literal, never code, like a value printed ins
 (`f({$x})`). The whole value of a dynamic attribute (`onclick={$x}`) is code by design,
 but `{include}` cannot tell it forms one. CSS has no such literal, so text and HTML
 cannot be included into `<style>` or `style` at all.
+
+## Printing an HTML object converts it like included HTML
+
+An `HtmlStringable` object (`Html`, also `Nette\HtmlStringable`) printed into a context
+behaves like `{include}` of HTML there: `Helpers::convertTrusted()` takes the convertor from
+`Escaper::getConvertor()` (with `JsLiterals`), so the `Convertors` table is the only place
+of these rules. Where the table has no convertor from `html` (CSS, iCal, inside a tag,
+`<script>` of an unknown type), it returns null and the escaper prints the object as a
+string. Three outputs differ from the table: a `text` template keeps the markup, in XML the
+object is XML (`{capture}` relies on it, so the `xml` convertors apply and never the
+XML/HTML bridge), and `Nette\HtmlStringable` is a plain string in an attribute and in XML.
+
+- `Escaper::escape()` passes every printed value with its context to
+  `Helpers::convertTrusted()`:
+  `(LR\Helpers::convertTrusted($ʟ_val = EXPR, 'html/raw/js') ?? LR\Helpers::escapeJs($ʟ_val))`.
+  A string costs one call that returns at once, about 10 ns per print when measured; an
+  `is_object()` in front of the call would save it at the price of longer code.
+  `EXPR` is evaluated once; a print nested in it is safe, since the outer one reads
+  `$ʟ_val` only after it has finished. The whole is parenthesized because the result is
+  spliced into larger expressions (`%escape()`). `EXPR` must not hold `and`, `or` or `xor`
+  outside parentheses, as they bind weaker than the assignment: `%node` puts them in by
+  itself, code written into `%escape()` has to.
+- The context is `export()`, so **a state `escape()` handles must export a name the table
+  knows**, otherwise an HTML object printed there is not converted.
+- `Helpers::convertTrusted()` returns null for any other value, which falls through to
+  the escaper. `escapeMandatory()` (`|noescape`) does not convert, it casts to a string.
+- The formatters of dynamic attributes and `n:attr` get the raw value, so they convert
+  inside, after branching on null, bool and array and instead of escaping; converting
+  in front of them would escape twice. `formatSrcdocAttribute` uses the context
+  `html/attr/html`, `XmlHelpers::formatAttribute` `xml/attr` and the rest `html/attr`.
+- Values nested in arrays (class lists, style arrays, JSON) are not converted.
+- The escapers recognize an HTML object as well, each by a condition of its own that
+  repeats a row of the table. It serves code that calls an escaper directly; a print
+  compiled by `escape()` and the formatters do not depend on it.
 
 ## XML shares the HTML states but not their names
 

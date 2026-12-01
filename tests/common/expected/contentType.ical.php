@@ -16,16 +16,16 @@ PRODID:-//example.org//iCal 4.0.3//CS
 METHOD:PUBLISH
 BEGIN:VEVENT
 DTSTAMP:';
-		echo LR\Helpers::escapeIcal(($this->filters->date)($start, 'Ymd\\THis')) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = ($this->filters->date)($start, 'Ymd\\THis'), 'ical') ?? LR\Helpers::escapeIcal($ʟ_val)) /* pos %d%:%d% */;
 		echo '
 DTSTART;TZID=Europe/Prague:';
-		echo LR\Helpers::escapeIcal(($this->filters->date)($start, 'Ymd\\THis')) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = ($this->filters->date)($start, 'Ymd\\THis'), 'ical') ?? LR\Helpers::escapeIcal($ʟ_val)) /* pos %d%:%d% */;
 		echo '
 DTEND;TZID=Europe/Prague:';
-		echo LR\Helpers::escapeIcal(($this->filters->date)($end, 'Ymd\\THis')) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = ($this->filters->date)($end, 'Ymd\\THis'), 'ical') ?? LR\Helpers::escapeIcal($ʟ_val)) /* pos %d%:%d% */;
 		echo '
 SUMMARY;LANGUAGE=cs:';
-		echo LR\Helpers::escapeIcal($info) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $info, 'ical') ?? LR\Helpers::escapeIcal($ʟ_val)) /* pos %d%:%d% */;
 		echo '
 DESCRIPTION:
 CLASS:PUBLIC

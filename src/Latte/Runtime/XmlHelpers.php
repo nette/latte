@@ -86,7 +86,7 @@ final class XmlHelpers
 		}
 		return match (true) {
 			is_string($value), is_int($value), is_float($value), $value instanceof \Stringable => $namePart
-				. '="' . self::escapeAttr($value) . '"',
+				. '="' . (Helpers::convertTrusted($value, 'xml/attr') ?? self::escapeAttr($value)) . '"',
 			$value === null => '',
 			default => HtmlHelpers::triggerInvalidValue(trim($namePart), $value) ?? '',
 		};

@@ -8,17 +8,17 @@ require __DIR__ . '/../bootstrap.php';
 $latte = createLatte();
 
 Assert::match(
-	'%A%echo LR\HtmlHelpers::escapeText(test(fn() => 1)) /* pos 1:1 */;%A%',
+	'%A%echo (LR\Helpers::convertTrusted($ʟ_val = test(fn() => 1), \'html\') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos 1:1 */;%A%',
 	$latte->compile('{test(function () { return 1;})}'),
 );
 
 Assert::match(
-	'%A%echo LR\HtmlHelpers::escapeText(test(fn() => 1)) /* pos 1:1 */;%A%',
+	'%A%echo (LR\Helpers::convertTrusted($ʟ_val = test(fn() => 1), \'html\') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos 1:1 */;%A%',
 	$latte->compile('{test(function () use ($a) { return 1;})}'),
 );
 
 Assert::match(
-	'%A%echo LR\HtmlHelpers::escapeText(test(fn() => 1)) /* pos 1:1 */;%A%',
+	'%A%echo (LR\Helpers::convertTrusted($ʟ_val = test(fn() => 1), \'html\') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos 1:1 */;%A%',
 	$latte->compile('{test(fn () => 1)}'),
 );
 
@@ -87,22 +87,22 @@ Assert::match(
 
 // tag name vs content
 Assert::contains(
-	"HtmlHelpers::escapeText(trim('a'))",
+	'convertTrusted($ʟ_val = trim(\'a\'),',
 	$latte->compile('{trim("a")}'),
 );
 
 Assert::contains(
-	"HtmlHelpers::escapeText(\\trim('a'))",
+	'convertTrusted($ʟ_val = \trim(\'a\'),',
 	$latte->compile('{\trim("a")}'),
 );
 
 Assert::contains(
-	'HtmlHelpers::escapeText(MyClass::foo)',
+	'convertTrusted($ʟ_val = MyClass::foo,',
 	$latte->compile('{MyClass::foo}'),
 );
 
 Assert::contains(
-	'HtmlHelpers::escapeText(My\Class::foo)',
+	'convertTrusted($ʟ_val = My\Class::foo,',
 	$latte->compile('{My\Class::foo}'),
 );
 

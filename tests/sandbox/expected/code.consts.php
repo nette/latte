@@ -3,17 +3,17 @@
 		echo 'consts
 
 ';
-		echo LR\HtmlHelpers::escapeText(\Name\MyClass::CONST) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = \Name\MyClass::CONST, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($obj::CONST) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $obj::CONST, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($obj::CONST) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $obj::CONST, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call($obj::CONST, [])) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $this->global->sandbox->call($obj::CONST, []), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call($obj::CONST[0], [])) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $this->global->sandbox->call($obj::CONST[0], []), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call(\CONST[0], [])) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $this->global->sandbox->call(\CONST[0], []), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo '
 -';
 %A%

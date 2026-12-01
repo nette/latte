@@ -219,9 +219,14 @@ class Escaper
 	}
 
 
+	/**
+	 * Generates code that converts trusted content into the current context and escapes anything else.
+	 */
 	public function escape(string $str): string
 	{
-		return match ($this->contentType) {
+		$expr = $str;
+		$str = '$ʟ_val';
+		$escaper = match ($this->contentType) {
 			ContentType::Html => match ($this->state) {
 				self::HtmlText => match ($this->subType) {
 					'' => 'LR\HtmlHelpers::escapeText(' . $str . ')',
@@ -259,6 +264,13 @@ class Escaper
 			ContentType::Text => '($this->filters->escape)(' . $str . ')',
 			default => throw new \LogicException("Unknown content-type $this->contentType."),
 		};
+		return '(LR\Helpers::convertTrusted($ʟ_val = '
+			. $expr
+			. ', '
+			. var_export($this->export(), return: true)
+			. ') ?? '
+			. $escaper
+			. ')';
 	}
 
 

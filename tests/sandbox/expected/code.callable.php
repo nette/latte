@@ -3,11 +3,11 @@
 		echo 'firstclass callable
 
 ';
-		echo LR\HtmlHelpers::escapeText(trim(...)) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = trim(...), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($this->global->sandbox->closure([$obj, 'foo'])) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $this->global->sandbox->closure([$obj, 'foo']), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($this->global->sandbox->closure([$obj, 'foo'])) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $this->global->sandbox->closure([$obj, 'foo']), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo '
 -';
 %A%

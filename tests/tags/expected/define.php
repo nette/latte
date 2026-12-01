@@ -40,7 +40,7 @@ final class Template%a% extends Latte\Runtime\Template
 		unset($ʟ_args);
 
 		echo '	This is definition #';
-		echo LR\HtmlHelpers::escapeText($var) /* pos 4:22 */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = $var, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos 4:22 */;
 		echo "\n";
 	}
 

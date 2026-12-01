@@ -59,7 +59,7 @@ final class Template%a% extends Latte\Runtime\Template
 ';
 		foreach ($people as $person) /* pos %d%:%d% */ {
 			echo '		<li>';
-			echo LR\HtmlHelpers::escapeText($person) /* pos %d%:%d% */;
+			echo (LR\Helpers::convertTrusted($ʟ_val = $person, 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 			echo '</li>
 ';
 
@@ -67,7 +67,7 @@ final class Template%a% extends Latte\Runtime\Template
 
 		echo '	</ul>
 	Parent: ';
-		echo LR\HtmlHelpers::escapeText(($this->global->fn->info2)($this, )) /* pos %d%:%d% */;
+		echo (LR\Helpers::convertTrusted($ʟ_val = ($this->global->fn->info2)($this, ), 'html') ?? LR\HtmlHelpers::escapeText($ʟ_val)) /* pos %d%:%d% */;
 		echo "\n";
 	}
 }

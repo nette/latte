@@ -84,6 +84,34 @@ class Helpers
 
 
 	/**
+	 * Converts an HTML object into the context like included HTML, or returns null for a value left to the escaper.
+	 */
+	public static function convertTrusted(mixed $value, string $context): ?string
+	{
+		if (!$value instanceof \Stringable) {
+			return null;
+		}
+
+		$own = $value instanceof HtmlStringable;
+		if (!$own && !$value instanceof Nette\HtmlStringable) {
+			return null;
+		}
+
+		$type = str_starts_with($context, 'xml')
+			? ContentType::Xml // an HTML object is XML there, which {capture} in XML relies on
+			: ContentType::Html;
+		return match (true) {
+			$context === ContentType::Text, // a text template keeps the markup
+			!$own && ($type === ContentType::Xml || $context === 'html/attr') => null, // Nette\HtmlStringable is a plain string there
+			$type === $context => $value->__toString(),
+			default => ($convertor = Latte\Compiler\Escaper::getConvertor($type, $context))
+				? $convertor($value->__toString())
+				: null,
+		};
+	}
+
+
+	/**
 	 * Checks that arguments passed to another template or block do not set internal variables.
 	 * @param  array<mixed>  $args
 	 * @return array<mixed>

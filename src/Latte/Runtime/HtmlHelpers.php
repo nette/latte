@@ -338,7 +338,7 @@ final class HtmlHelpers
 		}
 		return match (true) {
 			is_string($value), is_int($value), is_float($value), $value instanceof \Stringable => $namePart
-				. '="' . self::escapeAttr($value) . '"',
+				. '="' . (Helpers::convertTrusted($value, 'html/attr') ?? self::escapeAttr($value)) . '"',
 			$value === null => '',
 			default => self::triggerInvalidValue(trim($namePart), $value) ?? '',
 		};
@@ -413,11 +413,11 @@ final class HtmlHelpers
 	{
 		if (!is_string($value) && !is_int($value) && !is_float($value) && !$value instanceof \Stringable) {
 			return self::formatAttribute($namePart, $value, $migrationWarnings);
+		} elseif (($s = Helpers::convertTrusted($value, 'html/attr/html')) !== null) {
+			return $namePart . '="' . $s . '"';
 		}
 
 		if ($migrationWarnings
-			&& !$value instanceof HtmlStringable
-			&& !$value instanceof Nette\HtmlStringable
 			&& (preg_match('~<[a-z/!?]|&(?:#(?:\d|x[\da-f])|' . self::LegacyEntities . ')~i', $s = (string) $value)
 				|| html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8') !== $s) // the document differs from the text
 		) {
