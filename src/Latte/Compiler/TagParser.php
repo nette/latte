@@ -170,7 +170,8 @@ final class TagParser
 		} elseif ($strict) {
 			$this->stream->consume(',');
 		} elseif (!$this->stream->tryConsume(',')) {
-			trigger_error("Missing comma before tag arguments {$this->stream->peek()->position}.", E_USER_DEPRECATED);
+			$position = Latte\Helpers::guessTemplatePosition($this->stream->peek()->position);
+			trigger_error("Missing comma before tag arguments $position.", E_USER_DEPRECATED);
 		}
 	}
 
@@ -364,8 +365,9 @@ final class TagParser
 	private function warnUnqualifiedConstant(NameNode $name): NameNode
 	{
 		if ($name->kind === NameNode::KindNormal && !str_contains($name->name, '\\') && !str_starts_with($name->name, '__')) {
+			$position = Latte\Helpers::guessTemplatePosition($name->position);
 			trigger_error(
-				"Using unqualified constant '$name->name' is deprecated. Use '\\$name->name' with a leading backslash $name->position",
+				"Using unqualified constant '$name->name' is deprecated. Use '\\$name->name' with a leading backslash $position",
 				E_USER_DEPRECATED,
 			);
 		}

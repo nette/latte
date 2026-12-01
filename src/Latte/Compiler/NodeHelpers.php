@@ -7,6 +7,7 @@
 
 namespace Latte\Compiler;
 
+use Latte;
 use Latte\Compiler\Nodes\Php\ExpressionNode;
 use function is_string, sprintf;
 
@@ -130,7 +131,8 @@ final class NodeHelpers
 			if ($item->key) {
 				$named = true;
 			} elseif ($named && !$item->unpack) {
-				trigger_error("Positional argument after a named argument is deprecated ($item->position)", E_USER_DEPRECATED);
+				$position = Latte\Helpers::guessTemplatePosition($item->position);
+				trigger_error("Positional argument after a named argument is deprecated ($position)", E_USER_DEPRECATED);
 				return;
 			}
 		}

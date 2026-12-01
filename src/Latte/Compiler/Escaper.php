@@ -356,10 +356,12 @@ class Escaper
 			: $toHtml($source);
 		$convertor = self::findConvertor($twin, $toHtml($dest), $literals);
 		if ($convertor !== null) {
+			$position = Latte\Helpers::guessTemplatePosition();
 			trigger_error(sprintf(
-				'Converting content type %s into %s is deprecated, XML and HTML will be incompatible.',
+				'Converting content type %s into %s is deprecated, XML and HTML will be incompatible%s',
 				strtoupper($source),
 				strtoupper($dest),
+				$position ? " ($position)." : '.',
 			), E_USER_DEPRECATED);
 		}
 		return $convertor;

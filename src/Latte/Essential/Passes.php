@@ -7,7 +7,7 @@
 
 namespace Latte\Essential;
 
-use Latte\{CompileException, ContentType, Engine, Feature};
+use Latte\{CompileException, ContentType, Engine, Feature, Helpers};
 use Latte\Compiler\{Node, NodeTraverser};
 use Latte\Compiler\Nodes\Html\{ElementNode, ExpressionAttributeNode};
 use Latte\Compiler\Nodes\{Php, PrintNode, TemplateNode, TextNode};
@@ -64,7 +64,8 @@ final readonly class Passes
 				&& (preg_match('/ʟ_|__|GLOBALS$|this$/A', $node->name))
 			) {
 				if (preg_match('/__|this$/A', $node->name) && !$this->engine->hasFeature(Feature::StrictParsing)) {
-					trigger_error("Using the \$$node->name variable in the template is deprecated ($node->position)", E_USER_DEPRECATED);
+					$position = Helpers::guessTemplatePosition($node->position);
+					trigger_error("Using the \$$node->name variable in the template is deprecated ($position)", E_USER_DEPRECATED);
 					return;
 				}
 				throw new CompileException("Forbidden variable \$$node->name.", $node->position);

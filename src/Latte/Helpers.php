@@ -174,25 +174,32 @@ class Helpers
 
 
 	/**
-	 * Tries to guess the template position from the backtrace. Returns a human-readable string like
-	 * "in 'path/to/template.latte' on line 42", or null if the position cannot be determined.
+	 * Tries to guess the template being compiled or rendered from the backtrace and returns the position in it
+	 * as a string like "in 'path/to/template.latte' on line 42", or null. The $position is used while compiling,
+	 * where the backtrace cannot tell the line.
 	 */
-	public static function guessTemplatePosition(): ?string
+	public static function guessTemplatePosition(?Compiler\Position $position = null): ?string
 	{
-		$trace = debug_backtrace();
-		foreach ($trace as $item) {
-			if (isset($item['file']) && ($source = self::mapCompiledToSource($item['file'], $item['line'] ?? null))) {
-				$res = [];
-				if ($source['name'] && ($file = self::shortenTemplateFile($source['name']))) {
-					$res[] = "in '$file'";
-				}
-				if ($source['line']) {
-					$res[] = 'on line ' . $source['line'] . ($source['column'] ? ' at column ' . $source['column'] : '');
-				}
-				return implode(' ', $res);
+		$name = null;
+		foreach (debug_backtrace() as $item) {
+			if (($item['object'] ?? null) instanceof Engine && $item['function'] === 'compile' && is_string($item['args'][0] ?? null)) {
+				$name = $item['object']->getLoader()->getUniqueId($item['args'][0]);
+				break;
+			} elseif (isset($item['file']) && ($source = self::mapCompiledToSource($item['file'], $item['line'] ?? null))) {
+				$name = $source['name'];
+				$position = $source['line'] ? new Compiler\Position($source['line'], $source['column'] ?? 0) : null;
+				break;
 			}
 		}
-		return null;
+
+		$res = [];
+		if ($name && ($file = self::shortenTemplateFile($name))) {
+			$res[] = "in '$file'";
+		}
+		if ($position) {
+			$res[] = (string) $position;
+		}
+		return $res ? implode(' ', $res) : null;
 	}
 
 
