@@ -1,5 +1,14 @@
 # Upgrading latte/latte
 
+## 3.1.11
+
+- **Removed** `Latte\Essential\Nodes\IterateWhileNode::$key`: read `Latte\Essential\Nodes\ForeachNode::$key` of the enclosing `{foreach}` (d31f8b2f)
+- **Removed** `Latte\Essential\Nodes\IterateWhileNode::$value`: read `Latte\Essential\Nodes\ForeachNode::$value` of the enclosing `{foreach}` (d31f8b2f)
+- **Replaced** `Latte\Compiler\TagParser::parseCallArguments()` with `Latte\Compiler\TagParser::parseArguments()` followed by `Latte\Compiler\NodeHelpers::checkArgumentOrder()`: call `$args = $tag->parser->parseArguments()` and then `NodeHelpers::checkArgumentOrder($args)` (4889c331)
+- **Changed** `Latte\Sandbox\SecurityPolicy::createSafePolicy()` no longer allows the filters `|query` and `|escapeJs`; previously it did; a sandboxed template using them fails unless the policy allows them explicitly (e9a7b457)
+- **Changed** `|sort` and `|group` in a sandboxed template read the property named by the `by` or `byKey` argument through the policy; previously the property was read unchecked; allow the properties the templates sort or group by (286f2adc)
+- **Changed** a compile error in a template whose name contains a null byte throws `Latte\CompileException`; previously `\ValueError`; affects code catching it (8e7564b6)
+
 ## 3.1.9
 
 - **Deprecated** a positional argument after a named one in `{include}`, `{embed}`, `{extends}`, `{layout}`, `{import}` and `{sandbox}`: put positional arguments before the named ones; using it triggers E_USER_DEPRECATED at compile time (44330b59)
