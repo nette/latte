@@ -33,6 +33,7 @@ class ExpressionAttributeNode extends AreaNode
 	{
 		$modifier = clone $this->modifier;
 		$escaper = $context->getEscaper();
+		$type = null;
 		if ($escaper->getContentType() === ContentType::Html) {
 			$type = match (true) {
 				$modifier->removeFilter('toggle') !== null => 'bool',
@@ -43,15 +44,24 @@ class ExpressionAttributeNode extends AreaNode
 		} else {
 			$method = 'LR\XmlHelpers::formatAttribute';
 		}
+		$migrationWarnings = !$modifier->removeFilter('accept') && $context->hasFeature(Feature::MigrationWarnings);
 		return $context->format(
-			'echo %raw(%dump, %modify(%node), %dump?) %line;',
+			'echo %raw(%dump, %raw, %dump?) %line;',
 			$method,
 			$this->indentation . $this->name,
-			$modifier,
-			$this->value,
-			(!$modifier->removeFilter('accept') && $context->hasFeature(Feature::MigrationWarnings)) ?: null,
+			$this->printValue($context, $modifier, $type),
+			$migrationWarnings ?: null,
 			$this->value->position,
 		);
+	}
+
+
+	/**
+	 * Prints the value passed to the formatter of the attribute type (null in XML).
+	 */
+	protected function printValue(PrintContext $context, ModifierNode $modifier, ?string $type): string
+	{
+		return $context->format('%modify(%node)', $modifier, $this->value);
 	}
 
 

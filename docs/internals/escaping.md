@@ -43,6 +43,14 @@ a JS template) becomes a JS string literal, never code, like a value printed ins
 but `{include}` cannot tell it forms one. CSS has no such literal, so text and HTML
 cannot be included into `<style>` or `style` at all.
 
+In the sandbox `json_encode()` may read only what the policy allows (see
+[sandbox-and-passes.md](sandbox-and-passes.md)), so every place that encodes a value to
+JSON passes it through `RuntimeChecker::json()` first: the JavaScript escapers of
+`Escaper::escape()`, the `data` and `json` formatters chosen by `ExpressionAttributeNode`,
+and `data-*` in `NAttrNode`. The sandbox pass places the check through variants of these
+nodes; `Escaper::encodesJson()` names the contexts of `escape()` that encode to JSON and
+must change with them. Code printed by `%escape` gets no check.
+
 ## Printing converts from the content type of the value
 
 Every printed value has a content type: a plain string is `text`, an `HtmlStringable` object

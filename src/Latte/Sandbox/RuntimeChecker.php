@@ -8,6 +8,7 @@
 namespace Latte\Sandbox;
 
 use Latte;
+use Nette;
 use function array_key_exists, count, is_array, is_int, is_object, is_string;
 
 
@@ -141,6 +142,84 @@ final readonly class RuntimeChecker
 		}
 
 		return (array) $value;
+	}
+
+
+	/**
+	 * Validates that encoding the value to JSON reads only what the policy allows and returns the value to encode,
+	 * in which every object is replaced by what JSON reads from it. HTML and trusted content is printed as string.
+	 */
+	public function json(mixed $value): mixed
+	{
+		return $this->checkJsonValue($value, 1);
+	}
+
+
+	private function checkJsonValue(mixed $value, int $depth): mixed
+	{
+		if ($depth > 512 && (is_array($value) || is_object($value))) {
+			throw new \JsonException('Maximum stack depth exceeded', JSON_ERROR_DEPTH);
+
+		} elseif (is_array($value)) {
+			foreach ($value as $key => $item) {
+				$value[$key] = $this->checkJsonValue($item, $depth + 1);
+			}
+			return $value;
+
+		} elseif (
+			!is_object($value)
+			|| $value instanceof Nette\HtmlStringable
+			|| $value instanceof \UnitEnum // a backed enum is encoded as its value, any other fails
+			|| Latte\Runtime\Helpers::getTrustedType($value) !== null
+		) {
+			return $value;
+
+		} elseif ($value instanceof \JsonSerializable && ($data = $this->method($value, 'jsonSerialize')->jsonSerialize()) !== $value) {
+			return $this->checkJsonValue($data, $depth + 1);
+		}
+
+		$props = [];
+		foreach ($value instanceof \Closure ? [] : (array) $value as $name => $item) {
+			if (!is_string($name) || $name[0] !== "\0") { // the cast prefixes protected and private properties with \0
+				$this->prop($value, $name);
+				$props[$name] = $this->checkJsonValue($item, $depth + 1);
+			}
+		}
+
+		return (object) $props;
+	}
+
+
+	/**
+	 * Same as json() for the value of a data-* attribute, which is encoded to JSON only as an array or stdClass.
+	 */
+	public function dataAttribute(mixed $value): mixed
+	{
+		return is_array($value) || $value instanceof \stdClass
+			? $this->json($value)
+			: $value;
+	}
+
+
+	/**
+	 * Validates the values of data-* attributes of n:attr by dataAttribute() and returns the arguments.
+	 * @param  mixed[]  $attrs
+	 * @param  array<string, string>  $contentTypes
+	 * @return mixed[]
+	 */
+	public function attrs(array $attrs, array $contentTypes = Latte\Runtime\HtmlHelpers::AttributeContentTypes): array
+	{
+		$single = $attrs === [$attrs[0] ?? null]; // n:attr="$attrs", see NAttrNode::attrs()
+		$list = $single ? $attrs[0] : $attrs;
+		if (is_array($list)) {
+			foreach ($list as $name => $value) {
+				if (is_string($name) && Latte\Runtime\HtmlHelpers::classifyAttributeType($name, $contentTypes) === 'data') {
+					$list[$name] = $this->dataAttribute($value);
+				}
+			}
+		}
+
+		return $single ? [$list] : $list;
 	}
 
 

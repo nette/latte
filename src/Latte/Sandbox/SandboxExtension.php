@@ -9,7 +9,7 @@ namespace Latte\Sandbox;
 
 use Latte;
 use Latte\Compiler\{Node, NodeTraverser, PrintContext};
-use Latte\Compiler\Nodes\{Php, TemplateNode};
+use Latte\Compiler\Nodes\{Html, Php, TemplateNode};
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\{Engine, SecurityViolationException};
 use Latte\Runtime\Template;
@@ -95,6 +95,16 @@ final class SandboxExtension extends Latte\Extension
 
 		} elseif ($node instanceof Latte\Compiler\Nodes\PrintNode && !$node->modifier->escape) {
 			throw new SecurityViolationException('Filter |noescape is not allowed.', $node->modifier->position);
+
+		} elseif ($node instanceof Php\ModifierNode) {
+			return new Nodes\ModifierNode($node);
+
+		} elseif ($node instanceof Html\ExpressionAttributeNode) {
+			return new Nodes\ExpressionAttributeNode($node);
+
+		} elseif ($node instanceof Latte\Essential\Nodes\NAttrNode) {
+			$node->args = new Nodes\NAttrArgumentsNode($node->args);
+			return $node;
 
 		} elseif ($node instanceof Expression\NewNode) {
 			throw new SecurityViolationException("Forbidden keyword 'new'", $node->position);

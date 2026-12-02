@@ -43,12 +43,29 @@ argument of the check, so every link after a `?->` is printed as `?->` too.
 
 ## Checks placed when printing
 
-One thing the pass cannot guard, because it is not a node: code a tag generates by itself.
+Two things the pass cannot guard, because they are not nodes: code a tag generates by
+itself, and the escaping context, which is known only when printing.
 
 Generated code calls methods only on its own `$ʟ_` variables, which a template cannot
 set (see `compilation.md`). So `{first}`, `{last}`, `{sep}`, `{skipIf}`, `{iterateWhile}`
 and `{else}` of `{foreach}` call `$ʟ_it`, never `$iterator`, an ordinary variable a
-template can overwrite with a host object.
+template can overwrite with a host object. Where generated code handles a value of the
+template, the pass replaces the node by a `Sandbox\Nodes` variant that emits the runtime
+check itself; a third-party tag that needs one registers its own pass when
+`Engine::getPolicy(effective: true)` returns a policy, as `SandboxExtension` does:
+
+- **`json()`**: `json_encode()` reads every public property of an object and calls
+  `jsonSerialize()`. Where a value is encoded to JSON, each property must be allowed by the
+  policy and a `JsonSerializable` must be allowed `jsonSerialize()`, recursively through
+  arrays, property values and what `jsonSerialize()` returns. The checker calls it itself
+  and returns the checked structure, objects as `stdClass`, which encodes to the same JSON.
+  The properties are those JSON reads, from the `(array)` cast (the storage of
+  `ArrayObject` counts). HTML and trusted content, printed as a string, and enums pass
+  unchanged. The check wraps the value after its filters, the one that is encoded:
+  `Nodes\ModifierNode` where `Escaper::encodesJson()`, `Nodes\ExpressionAttributeNode` for
+  the `data` and `json` formatters, and `Nodes\NAttrArgumentsNode` for the `data-*` names
+  of `n:attr`, known only at runtime (`attrs()`). A `data-*` attribute encodes only an
+  array or `stdClass`, which `dataAttribute()` follows.
 
 `Essential\CachingIterator` defines `__call` for the same reason the policy exists:
 SPL would otherwise forward an unknown method called on `$iterator` to the inner

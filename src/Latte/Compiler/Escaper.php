@@ -275,6 +275,20 @@ class Escaper
 
 
 	/**
+	 * Does escape() encode the value to JSON?
+	 */
+	public function encodesJson(): bool
+	{
+		return match ($this->contentType) {
+			ContentType::Html => $this->subType === self::JavaScript
+				&& ($this->state === self::HtmlAttribute || $this->state === self::HtmlRawText),
+			ContentType::JavaScript => true,
+			default => false,
+		};
+	}
+
+
+	/**
 	 * Applies mandatory escaping that cannot be suppressed (e.g. quotes in attributes).
 	 */
 	public function escapeMandatory(string $str, ?Position $position = null): string
