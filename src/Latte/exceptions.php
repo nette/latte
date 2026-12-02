@@ -40,8 +40,8 @@ trait PositionAwareException
 	{
 		$this->origMessage ??= $this->message;
 		$info = [];
-		if ($this->sourceName && @is_file($this->sourceName)) { // @ - may trigger error
-			$info[] = "in '" . str_replace(dirname($this->sourceName, 2), '...', $this->sourceName) . "'";
+		if ($this->sourceName && ($file = Helpers::shortenTemplateFile($this->sourceName))) {
+			$info[] = "in '$file'";
 		}
 		if ($this->position) {
 			$info[] = $this->position;

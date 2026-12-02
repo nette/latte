@@ -183,8 +183,8 @@ class Helpers
 		foreach ($trace as $item) {
 			if (isset($item['file']) && ($source = self::mapCompiledToSource($item['file'], $item['line'] ?? null))) {
 				$res = [];
-				if ($source['name'] && is_file($source['name'])) {
-					$res[] = "in '" . str_replace(dirname($source['name'], 2), '...', $source['name']) . "'";
+				if ($source['name'] && ($file = self::shortenTemplateFile($source['name']))) {
+					$res[] = "in '$file'";
 				}
 				if ($source['line']) {
 					$res[] = 'on line ' . $source['line'] . ($source['column'] ? ' at column ' . $source['column'] : '');
@@ -193,6 +193,17 @@ class Helpers
 			}
 		}
 		return null;
+	}
+
+
+	/**
+	 * Shortens the path of a template file for messages, returns null if $name is not a file.
+	 */
+	public static function shortenTemplateFile(string $name): ?string
+	{
+		return !str_contains($name, "\0") && @is_file($name) // @ - may trigger error
+			? str_replace(dirname($name, 2), '...', $name)
+			: null;
 	}
 
 

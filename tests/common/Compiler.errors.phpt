@@ -12,6 +12,12 @@ require __DIR__ . '/../bootstrap.php';
 $latte = createLatte();
 
 Assert::exception(
+	fn() => $latte->compile("a\x00b"),
+	Latte\CompileException::class,
+	'Template contains control character \x0 (on line 1 at column 2)',
+);
+
+Assert::exception(
 	fn() => $latte->compile('{'),
 	Latte\CompileException::class,
 	'Unexpected end, expecting end of Latte tag started on line 1 at column 1 (on line 1 at column 2)',
