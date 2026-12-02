@@ -156,3 +156,12 @@ foreach ($templates as $template) {
 	$latte->applyPasses($ast);
 	checkTree($ast, $template);
 }
+
+
+// nodes the sandbox replaces
+$latte->setPolicy(Latte\Sandbox\SecurityPolicy::createSafePolicy());
+$latte->setSandboxMode();
+$template = '<script>{$a->b($c)|upper}</script><div data-x={$b} title={$c|upper} n:attr="data-y: $d">{$obj->prop}</div>';
+$ast = $latte->parse($template);
+$latte->applyPasses($ast);
+checkTree($ast, $template);

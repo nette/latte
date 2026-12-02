@@ -70,6 +70,9 @@ The pipeline is lexer -> `TemplateParser` -> AST nodes -> passes -> `TemplateGen
   node class, so give a new node a template there.
 - **The sandbox pass sees only nodes.** Code a tag generates by itself calls methods
   only on internal `$ʟ_` variables, never on a template variable such as `$iterator`.
+  A check that depends on the escaping context (JSON encoding) is printed by a
+  `Sandbox\Nodes` variant the sandbox pass puts in place of the node; a tag needing its
+  own registers a pass when `Engine::getPolicy(effective: true)` returns a policy.
   See `docs/internals/sandbox-and-passes.md`.
 - **Escaping lives in TWO places** - `Compiler/Escaper.php` (compile time) and
   the `Runtime\Helpers`/`HtmlHelpers`/`XmlHelpers` classes (runtime). Changing

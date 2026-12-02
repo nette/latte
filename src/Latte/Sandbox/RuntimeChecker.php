@@ -8,7 +8,9 @@
 namespace Latte\Sandbox;
 
 use Latte;
+use Nette;
 use function array_key_exists, count, is_array, is_int, is_object, is_string;
+use const PHP_VERSION_ID;
 
 
 /** @internal */
@@ -141,6 +143,121 @@ final readonly class RuntimeChecker
 		}
 
 		return (array) $value;
+	}
+
+
+	/**
+	 * Same as json() for a value printed in JavaScript, where HTML is printed as a string.
+	 */
+	public function jsLiteral(mixed $value): mixed
+	{
+		return $value instanceof Nette\HtmlStringable || $value instanceof Latte\Runtime\HtmlStringable
+			? $value
+			: $this->json($value);
+	}
+
+
+	/**
+	 * Validates that encoding the value to JSON reads only what the policy allows and returns the value to encode,
+	 * in which every object is replaced by what JSON reads from it.
+	 */
+	public function json(mixed $value): mixed
+	{
+		return $this->checkJsonValue($value, 1);
+	}
+
+
+	private function checkJsonValue(mixed $value, int $depth): mixed
+	{
+		if ($depth > 512 && (is_array($value) || is_object($value))) {
+			throw new \JsonException('Maximum stack depth exceeded', JSON_ERROR_DEPTH);
+
+		} elseif (is_array($value)) {
+			$res = []; // the elements may be references
+			foreach ($value as $key => $item) {
+				$res[$key] = $this->checkJsonValue($item, $depth + 1);
+			}
+			return $res;
+
+		} elseif (!is_object($value)) {
+			return $value;
+
+		} elseif ($value instanceof \JsonSerializable && ($data = $this->method($value, 'jsonSerialize')->jsonSerialize()) !== $value) {
+			return $this->checkJsonValue($data, $depth + 1);
+
+		} elseif ($value instanceof \UnitEnum) { // a backed enum is encoded as its value, any other fails
+			return $value;
+		}
+
+		$props = [];
+		foreach ($value instanceof \Closure ? [] : $this->readProperties($value) as $name => $item) {
+			$props[$name] = $this->checkJsonValue($item, $depth + 1);
+		}
+
+		return (object) $props;
+	}
+
+
+	/**
+	 * Returns public properties of the object as JSON reads them after verifying they are allowed by the policy.
+	 * @return mixed[]
+	 */
+	private function readProperties(object $object): array
+	{
+		if (PHP_VERSION_ID >= 80400) {
+			(new \ReflectionObject($object))->initializeLazyObject($object);
+		}
+
+		$props = array_filter( // the cast prefixes protected and private properties with \0
+			(array) $object,
+			fn(int|string $name): bool => !str_starts_with((string) $name, "\0"),
+			ARRAY_FILTER_USE_KEY,
+		);
+		$hooked = PHP_VERSION_ID < 80400 ? [] : array_filter(
+			(new \ReflectionObject($object))->getProperties(\ReflectionProperty::IS_PUBLIC),
+			fn(\ReflectionProperty $prop): bool => $prop->hasHook(\PropertyHookType::Get),
+		);
+		foreach ([...array_keys($props), ...array_column($hooked, 'name')] as $name) {
+			$this->prop($object, $name);
+		}
+
+		return $hooked ? get_object_vars($object) : $props;
+	}
+
+
+	/**
+	 * Same as json() for the value of a data-* attribute, which is encoded to JSON only as an array or stdClass.
+	 */
+	public function dataAttribute(mixed $value): mixed
+	{
+		return is_array($value) || $value instanceof \stdClass
+			? $this->json($value)
+			: $value;
+	}
+
+
+	/**
+	 * Validates the values of data-* attributes of n:attr by dataAttribute() and returns the arguments.
+	 * @param  mixed[]  $attrs
+	 * @param  array<string, string>  $contentTypes
+	 * @return mixed[]
+	 */
+	public function attrs(array $attrs, array $contentTypes = Latte\Runtime\HtmlHelpers::AttributeContentTypes): array
+	{
+		$single = $attrs === [$attrs[0] ?? null]; // n:attr="$attrs", see NAttrNode::attrs()
+		$list = $single ? $attrs[0] : $attrs;
+		if (!is_array($list)) {
+			return $attrs;
+		}
+
+		$res = []; // the elements may be references
+		foreach ($list as $name => $value) {
+			$res[$name] = is_string($name) && Latte\Runtime\HtmlHelpers::classifyAttributeType($name, $contentTypes) === 'data'
+				? $this->dataAttribute($value)
+				: $value;
+		}
+
+		return $single ? [$res] : $res;
 	}
 
 
