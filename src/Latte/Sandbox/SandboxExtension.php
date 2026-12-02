@@ -85,6 +85,9 @@ final class SandboxExtension extends Latte\Extension
 
 			return $node;
 
+		} elseif ($node instanceof Php\ModifierNode) {
+			return new Nodes\ModifierNode($node);
+
 		} elseif ($node instanceof Expression\NewNode) {
 			throw new SecurityViolationException("Forbidden keyword 'new'", $node->position);
 
