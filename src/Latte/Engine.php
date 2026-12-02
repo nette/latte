@@ -16,8 +16,8 @@ use function extension_loaded;
  */
 class Engine
 {
-	public const Version = '3.1.10';
-	public const VersionId = 30110;
+	public const Version = '3.1.11';
+	public const VersionId = 30111;
 
 	/** @deprecated use Engine::Version */
 	public const
