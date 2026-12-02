@@ -27,8 +27,16 @@ Assert::same('', Filters::checkUrl('data:'));
 Assert::same('', Filters::checkUrl('javascript:'));
 Assert::same('', Filters::checkUrl(' javascript:'));
 Assert::same('javascript', Filters::checkUrl('javascript'));
-Assert::same('', Filters::checkUrl(null));
-Assert::same('1', Filters::checkUrl(1));
+
+
+// values that are not string or Stringable are left to the formatter
+$obj = new stdClass;
+Assert::same(null, Filters::checkUrl(null));
+Assert::same(1, Filters::checkUrl(1));
+Assert::same(true, Filters::checkUrl(true));
+Assert::same(false, Filters::checkUrl(false));
+Assert::same([1, 2], Filters::checkUrl([1, 2]));
+Assert::same($obj, Filters::checkUrl($obj));
 
 
 // TrustedUrl is not checked

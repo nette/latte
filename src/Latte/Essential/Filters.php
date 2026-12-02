@@ -873,10 +873,12 @@ final class Filters
 	/**
 	 * Sanitizes string for use inside href attribute.
 	 */
-	public static function checkUrl(mixed $s): string
+	public static function checkUrl(mixed $s): mixed
 	{
 		if ($s instanceof Latte\Runtime\TrustedUrl) {
 			return (string) $s;
+		} elseif (!is_string($s) && !$s instanceof Stringable) {
+			return $s;
 		}
 
 		$s = $s instanceof Latte\Runtime\HtmlStringable
