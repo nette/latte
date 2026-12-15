@@ -12,7 +12,6 @@ use function is_array, sprintf;
 
 /**
  * Smarter caching iterator.
- *
  * @property-read bool $first
  * @property-read bool $last
  * @property-read bool $empty

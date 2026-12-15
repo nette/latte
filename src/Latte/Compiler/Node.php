@@ -8,7 +8,6 @@ namespace Latte\Compiler;
  *
  * Each node must implement print() to generate PHP code and getIterator()
  * to yield child nodes for compiler passes.
- *
  * @implements \IteratorAggregate<Node>
  */
 abstract class Node implements \IteratorAggregate
