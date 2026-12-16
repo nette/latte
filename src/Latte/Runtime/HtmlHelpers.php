@@ -189,6 +189,26 @@ final class HtmlHelpers
 
 
 	/**
+	 * Sanitizes the whole content of <script> that is not JavaScript, so that only its own end tag can end it.
+	 */
+	public static function sanitizeDataBlock(string $s): string
+	{
+		$s = preg_replace('#</(?=script)#i', '<\/', $s);
+		$res = '';
+		$offset = 0;
+		while (($start = strpos($s, '<!--', $offset)) !== false) { // <script> inside a comment makes the browser ignore the next </script>
+			$end = strpos($s, '-->', $start + 4);
+			$end = $end === false ? strlen($s) : $end + 3;
+			$res .= substr($s, $offset, $start - $offset)
+				. preg_replace('#<(?=script)#i', '<\\', substr($s, $start, $end - $start));
+			$offset = $end;
+		}
+
+		return $res . substr($s, $offset);
+	}
+
+
+	/**
 	 * Converts HTML text to quoted attribute.
 	 */
 	public static function convertHtmlToAttr(string $s): string

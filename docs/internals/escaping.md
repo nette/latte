@@ -120,6 +120,13 @@ The content is escaped for the element it was written in, so `validateTagChange(
 refuses `n:tag` and a dynamic tag name that would turn an element into `<textarea>` or
 `<title>`, or one of them into another element.
 
+In a `<script>` that is not JavaScript (`html/raw/text`, `html/raw/html`) the end tag can be
+composed even with the template itself (`</{$tag}>`), so no escaping of a single output
+suffices. `ElementNode` therefore buffers the whole content and passes it through
+`HtmlHelpers::sanitizeDataBlock()`, which also breaks a `<script` inside `<!--`: the browser
+would ignore the next `</script>` after it. JavaScript is not buffered, `escapeJs` leaves
+neither sequence in a value, and parts printed with `|noescape` are up to the author.
+
 ## Attribute content types
 
 One table maps attribute names, or prefixes ending with `*`, to `js`, `css` or `html`.
