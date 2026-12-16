@@ -9,13 +9,13 @@ namespace Latte\Essential;
 
 use Latte\{CompileException, ContentType, Engine, Feature, Helpers};
 use Latte\Compiler\{Node, NodeTraverser};
-use Latte\Compiler\Nodes\Html\{ElementNode, ExpressionAttributeNode};
-use Latte\Compiler\Nodes\{Php, PrintNode, TemplateNode, TextNode};
+use Latte\Compiler\Nodes\{FragmentNode, Php, PrintNode, TemplateNode, TextNode};
+use Latte\Compiler\Nodes\Html\{AttributeNode, ElementNode, ExpressionAttributeNode};
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\Compiler\Nodes\Php\Expression\VariableNode;
 use Latte\Runtime\HtmlHelpers;
 use function is_string;
-use const PHP_VERSION_ID;
+use const ENT_HTML5, ENT_QUOTES, PHP_VERSION_ID;
 
 
 /**
@@ -120,13 +120,54 @@ final readonly class Passes
 			if ($node instanceof ElementNode) {
 				$elem = $node;
 
-			} elseif ($node instanceof ExpressionAttributeNode
-				&& $elem && HtmlHelpers::isUrlAttribute($elem->name, $node->name)
-				&& !$node->modifier->removeFilter('nocheck') && !$node->modifier->removeFilter('noCheck')
-				&& !$node->modifier->hasFilter('datastream') && !$node->modifier->hasFilter('dataStream')
+			} elseif ($node instanceof ExpressionAttributeNode) {
+				if ($elem && HtmlHelpers::isUrlAttribute($elem->name, $node->name)) {
+					self::addUrlCheck($node->modifier);
+				}
+
+			} elseif ($node instanceof AttributeNode
+				&& $elem && $node->value && $node->name instanceof TextNode
+				&& HtmlHelpers::isUrlAttribute($elem->name, $node->name->content)
 			) {
-				$node->modifier->filters[] = new Php\FilterNode(new Php\IdentifierNode('checkUrl'), nullsafe: true); // null drops the attribute
+				self::checkUrlScheme($node->value);
 			}
 		});
+	}
+
+
+	/**
+	 * Adds the check to all prints that can form the scheme of a URL composed of several parts.
+	 * Returns true if the scheme cannot continue behind the node.
+	 */
+	private static function checkUrlScheme(Node $node, bool $ended = false): bool
+	{
+		if ($node instanceof TextNode) {
+			$text = html_entity_decode($node->content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+			return $ended || preg_match('~[^a-z0-9+.\x00-\x20-]~i', $text); // browsers skip control characters
+
+		} elseif ($node instanceof PrintNode) {
+			self::addUrlCheck($node->modifier, $ended);
+			return $ended;
+		}
+
+		foreach ($node as $child) {
+			$res = self::checkUrlScheme($child, $ended);
+			if ($node instanceof FragmentNode) { // content of a {tag} may not be printed
+				$ended = $res;
+			}
+		}
+
+		return $ended;
+	}
+
+
+	private static function addUrlCheck(Php\ModifierNode $modifier, bool $ended = false): void
+	{
+		if (
+			!$modifier->removeFilter('nocheck') && !$modifier->removeFilter('noCheck') && !$ended
+			&& !$modifier->hasFilter('datastream') && !$modifier->hasFilter('dataStream')
+		) {
+			$modifier->filters[] = new Php\FilterNode(new Php\IdentifierNode('checkUrl'), nullsafe: true); // null drops the attribute
+		}
 	}
 }

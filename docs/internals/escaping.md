@@ -186,8 +186,16 @@ tests falsiness **before** treating the value as a keyword — narrowing that to
 database, and the element silently disappears.
 
 URL attributes are checked in two places as well. The `checkUrls` pass appends
-`|checkUrl` to an `ExpressionAttributeNode`, whose name is known at compile time. Names
-in `n:attr` come at runtime, so `NAttrNode::formatHtmlAttribute()` calls `checkUrl()`
+`|checkUrl` to an `ExpressionAttributeNode`, whose name is known at compile time. In a value
+composed of several parts (`href="{$url}#x"`, an `AttributeNode`) it appends the filter to
+every print that can still form the scheme, i.e. up to the first literal with a character
+a scheme cannot contain; a literal inside a `{tag}` does not count, as it may not be
+printed. Checking each part suffices, because the part that brings the colon is refused
+unless it starts with an allowed scheme. The price is that in `{$base}{$path}` a path like
+`a:b` is refused too. Checking the composed value instead would lose
+`|nocheck` and `|dataStream` of the single parts. Not covered are a colon written in the
+template right after a print (`{$scheme}:…`) and content printed by other tags (`{include}`).
+Names in `n:attr` come at runtime, so `NAttrNode::formatHtmlAttribute()` calls `checkUrl()`
 itself, and the compiled call carries the element name (`tag: 'a'`), because `data` is
 a URL only in `<object>`. `n:attr` has no counterpart of `|nocheck`. `checkUrl()` checks
 only a string or `Stringable` and returns any other value unchanged for the formatter to
