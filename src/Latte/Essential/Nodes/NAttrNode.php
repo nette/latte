@@ -23,6 +23,9 @@ final class NAttrNode extends StatementNode
 	public ArrayNode $args;
 	public string $elementName;
 
+	/** @var list<string>  lowercase names of attributes written in the tag that cannot be printed again */
+	public array $usedNames = [];
+
 
 	public static function create(Tag $tag): static
 	{
@@ -42,25 +45,30 @@ final class NAttrNode extends StatementNode
 		$contentTypes = $escaper->getAttributeContentTypes();
 		return $context->format(
 			'$ʟ_tmp = %node;
-			echo %raw::attrs($ʟ_tmp, %dump, %dump?%raw%raw) %line;',
+			echo %raw::attrs($ʟ_tmp, %dump, %dump?%raw%raw%raw) %line;',
 			$this->args,
 			self::class,
 			$xml,
 			$context->hasFeature(Latte\Feature::MigrationWarnings) ?: null,
 			!$xml && $contentTypes !== LR\HtmlHelpers::AttributeContentTypes ? ', contentTypes: ' . PhpHelpers::dump($contentTypes) : '',
 			$xml ? '' : ', tag: ' . PhpHelpers::dump($this->elementName),
+			$this->usedNames ? ', usedNames: ' . PhpHelpers::dump($this->usedNames) : '',
 			$this->position,
 		);
 	}
 
 
-	/** @param  array<string, string>  $contentTypes  see HtmlHelpers::matchAttributeContentType() */
+	/**
+	 * @param  array<string, string>  $contentTypes  see HtmlHelpers::matchAttributeContentType()
+	 * @param  list<string>  $usedNames
+	 */
 	public static function attrs(
 		mixed $attrs,
 		bool $xml,
 		bool $migrationWarnings = false,
 		array $contentTypes = LR\HtmlHelpers::AttributeContentTypes,
 		string $tag = '',
+		array $usedNames = [],
 	): string
 	{
 		$attrs = $attrs === [$attrs[0] ?? null] ? $attrs[0] : $attrs; // checks if the value is an array, e.g. n:attr="$attrs"
@@ -73,6 +81,9 @@ final class NAttrNode extends StatementNode
 			$attr = $xml
 				? self::formatXmlAttribute($name, $value)
 				: self::formatHtmlAttribute($name, $value, $migrationWarnings, $contentTypes, $tag);
+			if ($attr && in_array(strtolower((string) $name), $usedNames, true)) {
+				throw new Latte\RuntimeException("Attribute '$name' in n:attr is already present in <$tag>.");
+			}
 			$res .= $attr ? ' ' . $attr : '';
 		}
 

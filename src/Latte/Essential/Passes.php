@@ -8,11 +8,12 @@
 namespace Latte\Essential;
 
 use Latte\{CompileException, ContentType, Engine, Feature, Helpers};
-use Latte\Compiler\{Node, NodeTraverser};
+use Latte\Compiler\{Node, NodeHelpers, NodeTraverser};
 use Latte\Compiler\Nodes\{FragmentNode, Php, PrintNode, TemplateNode, TextNode};
 use Latte\Compiler\Nodes\Html\{AttributeNode, ElementNode, ExpressionAttributeNode};
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\Compiler\Nodes\Php\Expression\VariableNode;
+use Latte\Essential\Nodes\NAttrNode;
 use Latte\Runtime\HtmlHelpers;
 use function is_string;
 use const ENT_HTML5, ENT_QUOTES, PHP_VERSION_ID;
@@ -103,6 +104,39 @@ final readonly class Passes
 				}
 			}
 		});
+	}
+
+
+	/**
+	 * Forbids a second attribute type in <script>: browsers use the first one, which may differ from the one
+	 * the content is escaped by.
+	 */
+	public function scriptTypePass(TemplateNode $node): void
+	{
+		if ($node->contentType !== ContentType::Html) {
+			return;
+		}
+
+		$isType = fn(Node $node): bool => strtolower(match (true) {
+			$node instanceof AttributeNode => NodeHelpers::toText($node->name) ?? '',
+			$node instanceof ExpressionAttributeNode => $node->name,
+			default => '',
+		}) === 'type';
+
+		foreach (NodeHelpers::find($node, ElementNode::class) as $elem) {
+			if (!$elem->is('script') || $elem->getAttribute('type') === null) {
+				continue;
+			}
+
+			$types = NodeHelpers::find($elem->attributes, $isType);
+			if (isset($types[1])) {
+				throw new CompileException('Attribute type is used multiple times in <script>.', $types[1]->position);
+			}
+
+			foreach (NodeHelpers::find($elem->attributes, NAttrNode::class) as $attr) {
+				$attr->usedNames[] = 'type';
+			}
+		}
 	}
 
 

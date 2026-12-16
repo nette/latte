@@ -127,6 +127,12 @@ suffices. `ElementNode` therefore buffers the whole content and passes it throug
 would ignore the next `</script>` after it. JavaScript is not buffered, `escapeJs` leaves
 neither sequence in a value, and parts printed with `|noescape` are up to the author.
 
+The browser uses the first of duplicate attributes, while the content is escaped by the
+`type` written directly in the tag, so `scriptTypePass()` refuses any other `type` in the
+same `<script>`. One printed by `n:attr` is known only at runtime: the pass puts the name
+into `NAttrNode::$usedNames` and `NAttrNode::attrs()` throws. Without a directly written
+`type` the content is JavaScript, so `n:attr` and `{if}` may print any.
+
 ## Attribute content types
 
 One table maps attribute names, or prefixes ending with `*`, to `js`, `css` or `html`.
