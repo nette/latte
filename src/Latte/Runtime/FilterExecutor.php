@@ -77,7 +77,10 @@ class FilterExecutor
 		[$callback, $infoAware] = $this->prepareFilter($name);
 		if ($infoAware) {
 			array_unshift($args, $info);
-			return $callback(...$args);
+			$res = $callback(...$args);
+			return $res instanceof HtmlStringable && $info->contentType === ContentType::Html
+				? (string) $res
+				: $res;
 		}
 
 		// classic filter
