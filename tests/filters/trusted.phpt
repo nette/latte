@@ -139,3 +139,9 @@ test('filter over content gets an object returned by the previous filter', funct
 	Assert::same("html:$type", $latte->renderToString('{block|toJs|type}f(){/block}'));
 	Assert::same('<p>html:string</p>', $latte->renderToString('<p>{capture $c|type}<b>x</b>{/capture}{$c}</p>'));
 });
+
+
+test('content-aware filter returns trusted HTML at the end of a block', function () use ($latte) {
+	$latte->addFilter('bold', fn(FilterInfo $info, string $s) => new TrustedHtml("<b>$s</b>"));
+	Assert::same('<b>text</b>', $latte->renderToString('{block|bold}text{/block}'));
+});
