@@ -1,7 +1,7 @@
 <?php declare(strict_types=1);
 
 /**
- * Test: parameters named like $this and internal variables are dropped.
+ * Test: positional parameters and those named like $this and internal variables are dropped.
  */
 
 use Tester\Assert;
@@ -37,6 +37,30 @@ test('single block', function () {
 		'1,2 a b A',
 		createLatte()->renderToString('{block content}' . Template . '{/block}', Reserved + ['a' => 'A'], 'content'),
 	);
+});
+
+
+test('positional parameters are dropped', function () {
+	$template = '{parameters $a, $b = "-"}{$a} {$b}';
+	$params = [0 => 'x', 1 => 'x', 'a' => 'A'];
+	$latte = createLatte();
+	Assert::same('A -', $latte->renderToString($template, $params));
+	Assert::same('A -', $latte->renderToString($template, (object) $params));
+
+	ob_start();
+	$latte->render($template, $params);
+	Assert::same('A -', ob_get_clean());
+});
+
+
+test('positional parameters of a single block are kept', function () {
+	$template = '{define a, $a, $b}{$a} {$b}{/define}';
+	$latte = createLatte();
+	Assert::same('1 2', $latte->renderToString($template, [1, 2], 'a'));
+
+	ob_start();
+	$latte->render($template, [1, 2], 'a');
+	Assert::same('1 2', ob_get_clean());
 });
 
 

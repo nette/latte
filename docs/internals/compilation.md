@@ -48,7 +48,10 @@ at runtime). A tag passing arguments of the template on must print them through 
 Parameters given to `Engine::render*()` are not refused but silently dropped, `this`
 included (`Helpers::resolveParams()`), because their names may come from a URL. The check
 cannot move to `Engine::createTemplate()`: related templates go through it too and get
-`get_defined_vars()` with the internal variables.
+`get_defined_vars()` with the internal variables. Numeric names are dropped as well, because
+`{parameters}` looks for a value by position first, so `?0=x` would win over a parameter
+passed by name. Only when a single block is rendered do they stay, as its positional
+arguments; an application must not pass parameters of a URL there.
 
 ## `getIterator()` must yield references — a hard invariant
 

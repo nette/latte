@@ -7,7 +7,7 @@
 
 namespace Latte;
 
-use function count, is_array, is_object, is_string, strlen;
+use function count, is_array, is_int, is_object, is_string, strlen;
 use const PHP_VERSION_ID;
 
 
@@ -218,12 +218,13 @@ class Helpers
 	 * Resolves template parameters without $this and internal variables. Public properties of an object
 	 * are extracted as variables and its annotated methods are registered as filters/functions.
 	 * @param  object|mixed[]  $params
+	 * @param  bool  $positional  keeps parameters with numeric names, i.e. arguments of a rendered block
 	 * @return array<string, mixed>
 	 */
-	public static function resolveParams(Engine $engine, object|array $params): array
+	public static function resolveParams(Engine $engine, object|array $params, bool $positional = true): array
 	{
 		if (is_array($params)) {
-			return self::removeReservedParams($params);
+			return self::removeReservedParams($params, $positional);
 		}
 
 		['filters' => $filters, 'functions' => $functions, 'hooked' => $hooked] = self::inspectParamsClass($params::class);
@@ -240,7 +241,7 @@ class Helpers
 			$res[$name] = $params->$name;
 		}
 
-		return self::removeReservedParams($res);
+		return self::removeReservedParams($res, $positional);
 	}
 
 
@@ -249,10 +250,10 @@ class Helpers
 	 * @param  mixed[]  $params
 	 * @return mixed[]
 	 */
-	private static function removeReservedParams(array $params): array
+	private static function removeReservedParams(array $params, bool $positional): array
 	{
 		foreach ($params as $name => $_) {
-			if ($name === 'this' || str_starts_with((string) $name, 'ʟ_')) {
+			if (is_int($name) ? !$positional : $name === 'this' || str_starts_with($name, 'ʟ_')) {
 				unset($params[$name]);
 			}
 		}
