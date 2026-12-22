@@ -45,6 +45,10 @@ tags nest. The sandbox relies on a template never setting them:
 `PrintContext::ensureArguments()` such a key among the arguments passed to another
 template or block, which end up in `extract()` (an unpacked or computed key is checked
 at runtime). A tag passing arguments of the template on must print them through it.
+Parameters given to `Engine::render*()` are not refused but silently dropped, `this`
+included (`Helpers::resolveParams()`), because their names may come from a URL. The check
+cannot move to `Engine::createTemplate()`: related templates go through it too and get
+`get_defined_vars()` with the internal variables.
 
 ## `getIterator()` must yield references — a hard invariant
 

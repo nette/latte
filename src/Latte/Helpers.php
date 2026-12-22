@@ -215,15 +215,15 @@ class Helpers
 
 
 	/**
-	 * Resolves template parameters from an object, its public properties are extracted as variables
-	 * and annotated methods are registered as filters/functions.
+	 * Resolves template parameters without $this and internal variables. Public properties of an object
+	 * are extracted as variables and its annotated methods are registered as filters/functions.
 	 * @param  object|mixed[]  $params
 	 * @return array<string, mixed>
 	 */
 	public static function resolveParams(Engine $engine, object|array $params): array
 	{
 		if (is_array($params)) {
-			return $params;
+			return self::removeReservedParams($params);
 		}
 
 		['filters' => $filters, 'functions' => $functions, 'hooked' => $hooked] = self::inspectParamsClass($params::class);
@@ -240,7 +240,24 @@ class Helpers
 			$res[$name] = $params->$name;
 		}
 
-		return $res;
+		return self::removeReservedParams($res);
+	}
+
+
+	/**
+	 * Names may come from outside (e.g. from a URL) and a template cannot read these variables anyway.
+	 * @param  mixed[]  $params
+	 * @return mixed[]
+	 */
+	private static function removeReservedParams(array $params): array
+	{
+		foreach ($params as $name => $_) {
+			if ($name === 'this' || str_starts_with((string) $name, 'ʟ_')) {
+				unset($params[$name]);
+			}
+		}
+
+		return $params;
 	}
 
 
