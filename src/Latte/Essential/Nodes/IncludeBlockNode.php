@@ -122,7 +122,7 @@ class IncludeBlockNode extends StatementNode
 	{
 		assert($this->from !== null && $this->name !== null);
 		return $context->format(
-			'$this->createTemplate(%raw, %raw? + $this->params, "include")->renderToContentType(%raw, %raw) %line;',
+			'$this->createTemplate(%raw, %raw? + $this->getNamedParameters(), "include")->renderToContentType(%raw, %raw) %line;',
 			$context->ensureString($this->from, 'Template name'),
 			$context->ensureArguments($this->args),
 			$contentFilter,

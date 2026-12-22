@@ -10,7 +10,7 @@ final class Template%a% extends Latte\Runtime\Template
 	public function main(array $ʟ_args): void
 	{
 %A%
-		$this->createTemplate('inc', $this->params, 'includeblock')->renderToContentType('html') /* pos %d%:%d% */;
+		$this->createTemplate('inc', $this->getNamedParameters(), 'includeblock')->renderToContentType('html') /* pos %d%:%d% */;
 		echo "\n";
 		$this->renderBlock('title', get_defined_vars()) /* pos %d%:%d% */;
 		echo '

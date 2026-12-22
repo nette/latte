@@ -279,6 +279,17 @@ class Template
 	}
 
 
+	/**
+	 * Returns parameters an included template inherits; the positional ones belong to this template only.
+	 * @return array<string, mixed>
+	 * @internal
+	 */
+	protected function getNamedParameters(): array
+	{
+		return array_filter($this->params, is_string(...), ARRAY_FILTER_USE_KEY);
+	}
+
+
 	public function getParentName(): ?string
 	{
 		return $this->parentName ?: null;

@@ -9,9 +9,9 @@ final class Template%a% extends Latte\Runtime\Template
 		echo '<p>Included file #1</p>
 
 ';
-		$this->createTemplate('include2.latte', ['localvar' => 20] + $this->params, 'include')->renderToContentType('html') /* pos 3:1 */;
+		$this->createTemplate('include2.latte', ['localvar' => 20] + $this->getNamedParameters(), 'include')->renderToContentType('html') /* pos 3:1 */;
 		echo "\n";
-		$this->createTemplate('../include3.latte', $this->params, 'include')->renderToContentType('html') /* pos 5:1 */;
+		$this->createTemplate('../include3.latte', $this->getNamedParameters(), 'include')->renderToContentType('html') /* pos 5:1 */;
 		echo '
 <textarea>
 pre
