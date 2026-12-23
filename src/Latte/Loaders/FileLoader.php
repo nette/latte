@@ -18,9 +18,16 @@ class FileLoader implements Latte\Loader
 	protected ?string $baseDir = null;
 
 
+	/**
+	 * @param  ?string  $baseDir  absolute path to the directory that templates cannot leave
+	 */
 	public function __construct(?string $baseDir = null)
 	{
-		$this->baseDir = $baseDir ? $this->normalizePath("$baseDir/") : null;
+		if ($baseDir !== null && !preg_match('#([a-z]:)?[/\\\]|[a-z][a-z0-9+.-]+://#Ai', $baseDir)) {
+			throw new \InvalidArgumentException("Base directory must be an absolute path, '$baseDir' given.");
+		}
+
+		$this->baseDir = $baseDir === null ? null : $this->normalizePath("$baseDir/");
 	}
 
 
@@ -30,10 +37,15 @@ class FileLoader implements Latte\Loader
 	public function getContent(string $fileName): string
 	{
 		$file = $this->baseDir . $fileName;
-		if ($this->baseDir && !str_starts_with($this->normalizePath($file), $this->baseDir)) {
-			throw new Latte\RuntimeException("Template '$file' is not within the allowed path '{$this->baseDir}'.");
+		if ($this->baseDir) {
+			$path = $this->normalizePath($file);
+			if (!str_starts_with($path, $this->baseDir)) {
+				throw new Latte\RuntimeException("Template '$file' is not within the allowed path '{$this->baseDir}'.");
+			}
+			$file = $path; // the checked path is the one that is read
+		}
 
-		} elseif (!is_file($file)) {
+		if (!is_file($file)) {
 			throw new Latte\TemplateNotFoundException("Missing template file '$file'.");
 		}
 
@@ -70,9 +82,10 @@ class FileLoader implements Latte\Loader
 
 	protected static function normalizePath(string $path): string
 	{
-		preg_match('#^([a-z]:|phar://.+?/)?(.*)#i', $path, $m) ?: throw new \LogicException;
+		preg_match('#^([a-z]:|phar://.+?/|[a-z][a-z0-9+.-]+://)?(.*)#is', $path, $m) ?: throw new \LogicException;
+		$path = preg_replace('#(?<!^)/{2,}#', '/', strtr($m[2], '\\', '/')); // an empty part would stop '..'
 		$res = [];
-		foreach (explode('/', strtr($m[2], '\\', '/')) as $part) {
+		foreach (explode('/', $path) as $part) {
 			if ($part === '..' && $res && end($res) !== '..' && end($res) !== '') {
 				array_pop($res);
 			} elseif ($part !== '.') {
