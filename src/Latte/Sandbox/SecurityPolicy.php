@@ -100,10 +100,19 @@ class SecurityPolicy implements Latte\Policy
 
 
 	/**
+	 * Adds functions to the allowlist. Allowing all of them is deprecated, it gives the template full access to PHP.
 	 * @param  string[]  $functions
 	 */
 	public function allowFunctions(array $functions): self
 	{
+		if (in_array('*', $functions, true)) {
+			trigger_error(
+				'Never allow all functions in the sandbox: a template can then run system commands and read or delete any file.'
+				. ' List only the functions templates need, SecurityPolicy::All will be refused here.',
+				E_USER_DEPRECATED,
+			);
+		}
+
 		$this->functions += array_flip(array_map(strtolower(...), $functions));
 		return $this;
 	}
