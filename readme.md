@@ -1,6 +1,9 @@
 [Latte](https://latte.nette.org): amazing template engine for PHP
 ================================================================
 
+> [!WARNING]
+> Version 2.3 has reached its end of support. Please upgrade to the [latest version](https://github.com/nette/latte).
+
 [![Downloads this Month](https://img.shields.io/packagist/dm/latte/latte.svg)](https://packagist.org/packages/latte/latte)
 [![Build Status](https://travis-ci.org/nette/latte.svg?branch=v2.3)](https://travis-ci.org/nette/latte)
 [![Latest Stable Version](https://poser.pugx.org/latte/latte/v/stable)](https://github.com/nette/latte/releases)
