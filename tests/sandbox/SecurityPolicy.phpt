@@ -71,7 +71,11 @@ Assert::exception(
 	'Function ltrim() is not allowed (on line 1 at column 2)',
 );
 
-$policy->allowFunctions($policy::All);
+Assert::error(
+	fn() => $policy->allowFunctions($policy::All),
+	E_USER_DEPRECATED,
+	'Never allow all functions in the sandbox: %a%',
+);
 
 Assert::noError(fn() => $latte->compile('{ltrim(abc)}'));
 
