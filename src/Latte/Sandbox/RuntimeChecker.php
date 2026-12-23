@@ -23,6 +23,16 @@ final class RuntimeChecker
 		'group' => [0 => 'by'],
 	];
 
+	/** PHP functions calling a callback that cannot be recognized by the type of a parameter, or only passing a call on */
+	private const ForbiddenFunctions = [
+		'array_diff_uassoc', 'array_diff_ukey', 'array_intersect_uassoc', 'array_intersect_ukey',
+		'array_udiff', 'array_udiff_assoc', 'array_udiff_uassoc',
+		'array_uintersect', 'array_uintersect_assoc', 'array_uintersect_uassoc',
+		'call_user_func', 'call_user_func_array', 'forward_static_call', 'forward_static_call_array',
+		'filter_input', 'filter_input_array', 'filter_var', 'filter_var_array',
+		'ob_start', 'preg_replace_callback_array',
+	];
+
 	private \stdClass $held;
 
 
@@ -463,6 +473,23 @@ final class RuntimeChecker
 		if (!$allowed) {
 			is_callable($callable, false, $text);
 			throw new Latte\SecurityViolationException("Calling $text() is not allowed.");
+
+		} elseif (is_string($callable)) {
+			self::checkForbiddenFunction($callable);
+		}
+	}
+
+
+	/**
+	 * Refuses a PHP function that is forbidden regardless of the policy.
+	 */
+	public static function checkForbiddenFunction(string $name, ?Latte\Compiler\Position $position = null): void
+	{
+		if (in_array(strtolower(ltrim($name, '\\')), self::ForbiddenFunctions, true)) {
+			throw new Latte\SecurityViolationException(
+				"Function $name() is always forbidden in the sandbox, register a custom function instead.",
+				$position,
+			);
 		}
 	}
 }

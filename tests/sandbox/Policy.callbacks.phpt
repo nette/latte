@@ -183,6 +183,18 @@ test('name of a registered function in a different case', function () {
 });
 
 
+test('function forbidden in the sandbox', function () {
+	Assert::exception(
+		fn() => render(
+			'{=array_map("call_user_func", ["secret"])|implode}',
+			fn($latte, $policy) => $policy->allowFunctions(['call_user_func']),
+		),
+		Latte\SecurityViolationException::class,
+		'Function call_user_func() is always forbidden%a%',
+	);
+});
+
+
 test('object converted to string', function () {
 	foreach ([
 		'{union($s)}',

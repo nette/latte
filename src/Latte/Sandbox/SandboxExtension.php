@@ -172,6 +172,10 @@ final class SandboxExtension extends Latte\Extension
 
 			$custom = $this->customFunctions[strtolower($node->name->name)] ?? null;
 			$name = $custom ?? (string) $node->name;
+			if (!$custom) {
+				RuntimeChecker::checkForbiddenFunction($name, $node->position);
+			}
+
 			if ($node->args) {
 				$node->args = $this->guardArguments(
 					$node->args,
@@ -184,8 +188,13 @@ final class SandboxExtension extends Latte\Extension
 		} elseif (
 			$node instanceof Expression\FunctionCallableNode
 			&& $node->name instanceof Php\NameNode
-			&& ($custom = $this->customFunctions[strtolower($node->name->name)] ?? null)
 		) {
+			$custom = $this->customFunctions[strtolower($node->name->name)] ?? null;
+			if (!$custom) {
+				RuntimeChecker::checkForbiddenFunction((string) $node->name, $node->position);
+				return new Nodes\FunctionCallableNode($node);
+			}
+
 			return new Expression\AuxiliaryNode(
 				fn(PrintContext $context) => '$this->global->sandbox->closure(' . $context->encodeString($custom) . ', $this)',
 			);
