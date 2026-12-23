@@ -58,6 +58,11 @@ that really is callable is checked.
   callable by a string, only as `name(...)`.
 - **A filter that would call the filtered value** is refused, no argument carries that
   value (`checkFilter()`, for a filter from a loader at runtime).
+- PHP functions that have no place in a template and hide the callback in an untyped
+  parameter or an array, or only pass a call on (`filter_var`, `array_udiff`,
+  `call_user_func`, …), are refused even when the policy allows them:
+  `RuntimeChecker::ForbiddenFunctions`, checked at compile time and for a name in a string
+  at runtime. A registered function of such a name works.
 
 ## Checks placed when printing
 

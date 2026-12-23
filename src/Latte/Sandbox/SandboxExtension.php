@@ -189,6 +189,8 @@ final class SandboxExtension extends Latte\Extension
 			$name = $custom ?? (string) $node->name;
 			if ($custom !== null) { // PHP does not distinguish case, so it would call its own function of that name
 				$node->name = new Php\NameNode($custom, $node->name->kind, $node->name->position);
+			} else {
+				RuntimeChecker::checkForbiddenFunction($name, $node->position);
 			}
 
 			if ($node->isPartialApplication()) {
