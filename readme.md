@@ -40,6 +40,13 @@ Editor Integration
 
  <!---->
 
+Supported Versions
+==================
+
+Version **3.1** is supported. Versions 3.0 and older have reached their end of support and receive no further fixes.
+
+ <!---->
+
 Do you like Latte? Are you looking forward to the new features?
 
 [![Buy me a coffee](https://files.nette.org/icons/donation-3.svg)](https://github.com/sponsors/dg)
