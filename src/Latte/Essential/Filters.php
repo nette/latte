@@ -77,10 +77,11 @@ final class Filters
 				throw new Latte\RuntimeException(preg_last_error_msg());
 			}
 
-			$s = preg_replace('#(?:^|[\r\n]+)(?=[^\r\n])#', '$0' . $indent, $s);
+			// (*SKIP) prevents quadratic time on a long run of newlines at the end
+			$s = preg_replace('#(?:^|[\r\n]++(*SKIP))(?=[^\r\n])#', '$0' . $indent, $s);
 			$s = strtr($s, "\x1F\x1E\x1D\x1A", " \t\r\n");
 		} else {
-			$s = preg_replace('#(?:^|[\r\n]+)(?=[^\r\n])#', '$0' . $indent, $s);
+			$s = preg_replace('#(?:^|[\r\n]++(*SKIP))(?=[^\r\n])#', '$0' . $indent, $s);
 		}
 
 		return $s;
@@ -464,7 +465,8 @@ final class Filters
 	public static function trim(FilterInfo $info, string $s, string $charlist = " \t\n\r\0\x0B\u{A0}"): string
 	{
 		$charlist = preg_quote($charlist, '#');
-		$s = preg_replace('#^[' . $charlist . ']+|[' . $charlist . ']+$#Du', '', $s);
+		// (*SKIP) prevents quadratic time on a long run of the characters inside the string
+		$s = preg_replace('#^[' . $charlist . ']+|[' . $charlist . ']++(*SKIP)$#Du', '', $s);
 		if (preg_last_error() || $s === null) {
 			throw new Latte\RuntimeException(preg_last_error_msg());
 		}
