@@ -5,7 +5,7 @@
  */
 
 use Latte\Compiler\Nodes\{FragmentNode, TextNode};
-use Latte\Compiler\PhpHelpers;
+use Latte\Compiler\{PhpHelpers, Position, TagParser, Token};
 use Tester\Assert;
 
 require __DIR__ . '/../bootstrap.php';
@@ -20,6 +20,17 @@ test('many fragments appended to a fragment', function () {
 		}
 	});
 	Assert::count(140_000, $fragment->children);
+});
+
+
+test('deep nesting of an expression', function () {
+	$tokens = array_fill(0, 50_000, new Token(ord('('), '(', new Position));
+	$tokens[] = new Token(Token::End, '', new Position);
+	assertFast(fn() => Assert::exception(
+		fn() => (new TagParser($tokens))->parseExpression(),
+		Latte\CompileException::class,
+		'Unexpected end (on line 1 at column 1)',
+	));
 });
 
 

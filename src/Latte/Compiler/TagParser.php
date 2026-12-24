@@ -194,19 +194,13 @@ final class TagParser
 				$rule = self::ActionDefault[$state];
 			} else {
 				if ($symbol === self::SymbolNone) {
-					$recovery = $recovery
-						? [
-							$this->stream->getIndex(), $state, $stateStack, $stackPos, $this->semValue,
-							$this->semStack, $this->startTokenStack, $this->endTokenStack,
-						]
-						: null;
-
-
-					$token = $token
-						? $this->stream->consume()
-						: new Token(ord($schema), $schema);
-
-					recovery:
+					if (!$token) {
+						$token = new Token(ord($schema), $schema);
+					} elseif ($recovery && $this->isExpressionEnd($this->stream->peek(), $stateStack, $stackPos)) {
+						$token = new Token(Token::End, '');
+					} else {
+						$token = $this->stream->consume();
+					}
 					$symbol = self::TokenToSymbol[$token->type];
 				}
 
@@ -271,14 +265,6 @@ final class TagParser
 						$this->startTokenStack[$stackPos] = $token;
 					}
 
-				} elseif ($recovery && $this->isExpectedEof($state)) { // recoverable error
-					[
-						, $state, $stateStack, $stackPos, $this->semValue, $this->semStack, $this->startTokenStack, $this->endTokenStack,
-					] = $recovery;
-					$this->stream->seek($recovery[0]);
-					$token = new Token(Token::End, '');
-					goto recovery;
-
 				} else { // error
 					throw new Latte\CompileException('Unexpected ' . ($token->text ? "'$token->text'" : 'end'), $token->position);
 				}
@@ -294,17 +280,57 @@ final class TagParser
 
 
 	/**
-	 * Can EOF be the next token? Its symbol number is 0.
+	 * Is the token unexpected at a place where the expression can end? Only the states are gone through,
+	 * because the reductions preceding the error cannot be taken back.
+	 * @param  int[]  $stateStack
 	 */
-	private function isExpectedEof(int $state): bool
+	private function isExpressionEnd(Token $token, array $stateStack, int $stackPos): bool
 	{
-		$idx = self::ActionBase[$state];
-		return (($idx >= 0 && $idx < count(self::Action) && self::ActionCheck[$idx] === 0)
-			|| ($state < self::Yy2Tblstate
-				&& ($idx = self::ActionBase[$state + self::NumNonLeafStates]) >= 0
-				&& $idx < count(self::Action) && self::ActionCheck[$idx] === 0))
-			&& self::Action[$idx] !== self::UnexpectedTokenRule
-			&& self::Action[$idx] !== self::DefaultAction;
+		$symbol = self::TokenToSymbol[$token->type];
+		$state = $stateStack[$stackPos];
+		$newStates = []; // states pushed by the reductions
+
+		while (true) {
+			$action = $this->findAction($state, $symbol);
+			$rule = $action === null ? self::ActionDefault[$state] : -$action;
+			if ($rule === self::UnexpectedTokenRule) {
+				return $this->findAction($state, 0) !== null; // 0 is the symbol number of EOF
+			}
+
+			while ($rule > 0) { // reduce
+				$stackPos -= self::RuleToLength[$rule];
+				$nonTerminal = self::RuleToNonTerminal[$rule];
+				$idx = self::GotoBase[$nonTerminal] + ($newStates[$stackPos] ?? $stateStack[$stackPos]);
+				$state = $idx >= 0 && $idx < count(self::Goto) && self::GotoCheck[$idx] === $nonTerminal
+					? self::Goto[$idx]
+					: self::GotoDefault[$nonTerminal];
+				$newStates[++$stackPos] = $state;
+				if ($state < self::NumNonLeafStates) {
+					continue 2;
+				}
+
+				$rule = $state - self::NumNonLeafStates; // shift-and-reduce
+			}
+
+			return false; // shift or accept
+		}
+	}
+
+
+	/**
+	 * Returns the action for the symbol in the state, or null for the default one.
+	 */
+	private function findAction(int $state, int $symbol): ?int
+	{
+		$idx = self::ActionBase[$state] + $symbol;
+		return self::ActionBase[$state] !== 0
+			&& (($idx >= 0 && $idx < count(self::Action) && self::ActionCheck[$idx] === $symbol)
+				|| ($state < self::Yy2Tblstate
+					&& ($idx = self::ActionBase[$state + self::NumNonLeafStates] + $symbol) >= 0
+					&& $idx < count(self::Action) && self::ActionCheck[$idx] === $symbol))
+			&& self::Action[$idx] !== self::DefaultAction
+			? self::Action[$idx]
+			: null;
 	}
 
 
