@@ -16,6 +16,12 @@ Assert::match(
 );
 
 
+Assert::same(
+	"<?php echo 'xy'; echo f(1); echo 'z'; echo 'a' . 'b';",
+	PhpHelpers::optimizeEcho("<?php echo 'x'; echo 'y'; echo f(1); echo 'z'; echo 'a' . 'b';"),
+);
+
+
 Assert::match(
 	<<<'XX'
 		<?php echo "\\n"; echo 'x'; echo "\\n"; echo 'y';

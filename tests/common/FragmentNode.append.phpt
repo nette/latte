@@ -109,3 +109,16 @@ test('constructor/append ignores NopNode', function () {
 		   end: null
 		XX, $result);
 });
+
+
+test('children may have any keys, as a pass can remove or replace them', function () {
+	$nodes = [new TextNode('a'), new TextNode('b'), new TextNode('c')];
+	$fragment = new FragmentNode([$nodes[0], $nodes[1]]);
+	unset($fragment->children[0]);
+	Assert::same($nodes[1], $fragment->simplify());
+
+	$other = new FragmentNode;
+	$other->children = ['key' => $nodes[2]];
+	$fragment->append($other);
+	Assert::same([$nodes[1], $nodes[2]], array_values($fragment->children));
+});

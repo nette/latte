@@ -8,7 +8,7 @@
 namespace Latte\Compiler;
 
 use Latte\CompileException;
-use function count, is_array, is_resource, strlen;
+use function is_array, is_resource, strlen;
 
 
 /**
@@ -127,39 +127,50 @@ final class PhpHelpers
 	public static function optimizeEcho(string $source): string
 	{
 		$res = '';
-		$tokens = token_get_all($source);
-		$start = null;
+		$inEcho = false;
 		$str = '';
+		$length = 0; // of the part of $str from complete statements
+		$rest = ''; // code after them
 
-		for ($i = 0; $i < count($tokens); $i++) {
-			$token = $tokens[$i];
+		foreach (token_get_all($source) as $token) {
+			$code = is_array($token) ? $token[1] : $token;
 			if ($token[0] === T_ECHO) {
-				if ($start === null) {
-					$str = '';
-					$start = strlen($res);
-				}
+				$inEcho = true;
 
-			} elseif ($start !== null && $token[0] === T_CONSTANT_ENCAPSED_STRING && $token[1][0] === "'") {
-				$str .= stripslashes(substr($token[1], 1, -1));
+			} elseif ($inEcho && $token[0] === T_CONSTANT_ENCAPSED_STRING && $code[0] === "'") {
+				$str .= stripslashes(substr($code, 1, -1));
 
-			} elseif ($start !== null && $token === ';') {
+			} elseif ($inEcho && $token === ';') {
 				if ($str !== '') {
-					$res = substr_replace(
-						$res,
-						'echo ' . ($str === "\n" ? '"\n"' : var_export($str, return: true)),
-						$start,
-						strlen($res) - $start,
-					);
+					$length = strlen($str);
+					$rest = '';
 				}
 
-			} elseif ($token[0] !== T_WHITESPACE) {
-				$start = null;
+			} elseif ($inEcho && $token[0] !== T_WHITESPACE) {
+				$res .= self::exportEcho(substr($str, 0, $length)) . $rest;
+				$inEcho = false;
+				$str = $rest = '';
+				$length = 0;
 			}
 
-			$res .= is_array($token) ? $token[1] : $token;
+			if ($inEcho) {
+				$rest .= $code;
+			} else {
+				$res .= $code;
+			}
 		}
 
-		return $res;
+		return $res . self::exportEcho(substr($str, 0, $length)) . $rest;
+	}
+
+
+	private static function exportEcho(string $str): string
+	{
+		return match ($str) {
+			'' => '',
+			"\n" => 'echo "\n"',
+			default => 'echo ' . var_export($str, return: true),
+		};
 	}
 
 

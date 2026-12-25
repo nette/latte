@@ -35,7 +35,7 @@ final class FragmentNode extends AreaNode
 	public function append(AreaNode $node): static
 	{
 		if ($node instanceof self) {
-			$this->children = [...$this->children, ...$node->children];
+			array_push($this->children, ...array_values($node->children));
 		} elseif (!$node instanceof NopNode) {
 			$this->children[] = $node;
 		}
@@ -68,7 +68,7 @@ final class FragmentNode extends AreaNode
 	{
 		return match (true) {
 			!$this->children => $allowsNull ? null : $this,
-			count($this->children) === 1 => $this->children[0],
+			count($this->children) === 1 => reset($this->children),
 			default => $this,
 		};
 	}
