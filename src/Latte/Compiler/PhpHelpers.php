@@ -8,7 +8,7 @@
 namespace Latte\Compiler;
 
 use Latte\CompileException;
-use function is_array, is_resource, strlen;
+use function in_array, is_array, is_resource, strlen;
 
 
 /**
@@ -131,14 +131,15 @@ final class PhpHelpers
 		$str = '';
 		$length = 0; // of the part of $str from complete statements
 		$rest = ''; // code after them
+		$prev = ';'; // the last token that is not a space or a comment
 
 		foreach (token_get_all($source) as $token) {
 			$code = is_array($token) ? $token[1] : $token;
-			if ($token[0] === T_ECHO) {
+			if ($token[0] === T_ECHO && in_array($prev, [';', '{', '}', ':'], true)) { // not the body of if () without braces
 				$inEcho = true;
 
-			} elseif ($inEcho && $token[0] === T_CONSTANT_ENCAPSED_STRING && $code[0] === "'") {
-				$str .= stripslashes(substr($code, 1, -1));
+			} elseif ($inEcho && $prev === T_ECHO && $token[0] === T_CONSTANT_ENCAPSED_STRING && $code[0] === "'") {
+				$str .= strtr(substr($code, 1, -1), ['\\\\' => '\\', "\\'" => "'"]);
 
 			} elseif ($inEcho && $token === ';') {
 				if ($str !== '') {
@@ -157,6 +158,10 @@ final class PhpHelpers
 				$rest .= $code;
 			} else {
 				$res .= $code;
+			}
+
+			if (!in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_OPEN_TAG], true)) {
+				$prev = $token[0];
 			}
 		}
 
