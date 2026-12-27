@@ -2,12 +2,15 @@ name: Coding Style
 
 on: [push, pull_request]
 
+env:
+    COMPOSER_NO_SECURITY_BLOCKING: 1  # older versions of dependencies may have a security advisory
+
 jobs:
     nette_cc:
         name: Nette Code Checker
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v2
+            - uses: actions/checkout@v7
             - uses: shivammathur/setup-php@v2
               with:
                   php-version: 7.1
@@ -21,7 +24,7 @@ jobs:
         name: Nette Coding Standard
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v2
+            - uses: actions/checkout@v7
             - uses: shivammathur/setup-php@v2
               with:
                   php-version: 7.4
