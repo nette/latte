@@ -61,6 +61,15 @@ is kept among the arguments and inserted last; searched again, `'%1.node'` in a 
 would turn into the code of another expression and break out of its quotes. For the same
 reason a node must not put printed code into the mask itself, `%raw` is for that.
 
+## A name is printed only through a check
+
+The lexer gives an unquoted string like `foo-bar` or `foo.bar` the same token as a name, so
+`null.include['x']` or `$obj->/**/counter.system(1)` reaches the AST with a "name" that PHP
+reads as an expression. Names therefore go to PHP code only through
+`PrintContext::checkName()` (`IdentifierNode::print()`, `NameNode::print()` and
+`objectProperty()` use it), never by casting the node to string; as a quoted string, i.e.
+by `memberAsString()` or as an array key, they are harmless.
+
 ## `getIterator()` must yield references — a hard invariant
 
 `Node::&getIterator(): \Generator` declares the **reference return in the abstract

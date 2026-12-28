@@ -22,7 +22,7 @@ $test = <<<'XX'
 
 	/* usage */
 	a-b.c-d,
-	a.b(),
+	a . b(),
 	foo(aa, bb, cc)
 	XX;
 
@@ -44,5 +44,5 @@ MD5,
 'a.b',
 'a' . 'b',
 'a-b.c-d',
-a.b(),
+'a' . b(),
 foo('aa', 'bb', 'cc')

@@ -218,7 +218,7 @@ final class SandboxExtension extends Latte\Extension
 	): array
 	{
 		if ($name instanceof Php\NameNode || $name instanceof Php\IdentifierNode) {
-			return [$context->encodeString((string) $name), (string) $name];
+			return [$context->encodeString((string) $name), $context->checkName($name)];
 		} elseif ($name instanceof Php\Scalar\StringNode) {
 			$string = $name->print($context);
 			return [$string, '{' . $string . '}'];

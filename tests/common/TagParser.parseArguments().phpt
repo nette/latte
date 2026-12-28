@@ -72,7 +72,12 @@ test('short ternary operators', function () {
 test('special UTF-8', function () {
 	Assert::same("Iñtërnâtiônàlizætiøn: 'Iñtërnâtiônàlizætiøn'", formatArgs('Iñtërnâtiônàlizætiøn => Iñtërnâtiônàlizætiøn'));
 	Assert::same('$våŕìăbłë', formatArgs('$våŕìăbłë'));
-	Assert::same("symbôl-1: 'vålue-2'", formatArgs('symbôl-1 => vålue-2'));
+	Assert::same("symbôl1: 'vålue-2'", formatArgs('symbôl1 => vålue-2'));
+	Assert::exception(
+		fn() => formatArgs('symbôl-1 => vålue-2'),
+		Latte\CompileException::class,
+		"Invalid name 'symbôl-1'.",
+	);
 });
 
 

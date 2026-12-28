@@ -125,7 +125,8 @@ final class TagLexer
 				(
 					(?<Php_ObjectOperator>  ->  )|
 					(?<Php_NullsafeObjectOperator>  \?->  )|
-					(?<Php_UndefinedsafeObjectOperator>  \?\?->  )
+					(?<Php_UndefinedsafeObjectOperator>  \?\?->  )|
+					(?<Php_PaamayimNekudotayim>  ::  )
 				)
 				(?<Php_Whitespace>  [ \t\r\n]+  )?
 				(?<Php_Identifier>  (?&label)  )?
@@ -164,7 +165,6 @@ final class TagLexer
 			(?<Php_Inc>  \+\+  )|
 			(?<Php_Dec>  --  )|
 			(?<Php_Pow>  \*\*  )|
-			(?<Php_PaamayimNekudotayim>  ::  )|
 			(?<Php_NsSeparator>  \\  )|
 			(?<Php_Ellipsis>  \.\.\.  )|
 			(?<Php_IntCast>  \( [ \t]* int [ \t]* \)  )|
@@ -208,6 +208,7 @@ final class TagLexer
 			} elseif (isset($m[$type = 'Php_ObjectOperator'])
 				|| isset($m[$type = 'Php_NullsafeObjectOperator'])
 				|| isset($m[$type = 'Php_UndefinedsafeObjectOperator'])
+				|| isset($m[$type = 'Php_PaamayimNekudotayim'])
 			) {
 				$this->addToken(constant(Token::class . '::' . $type), $m[$type] ?? '');
 				if (isset($m['Php_Whitespace'])) {

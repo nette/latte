@@ -31,7 +31,7 @@ class IdentifierNode extends Node
 
 	public function print(PrintContext $context): string
 	{
-		return $this->name;
+		return $context->checkName($this);
 	}
 
 
