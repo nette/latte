@@ -69,8 +69,13 @@ class Helpers
 	/**
 	 * Converts content between content types.
 	 */
-	public static function convertTo(FilterInfo $info, string $dest, string $s): string
+	public static function convertTo(FilterInfo $info, string $dest, string|HtmlStringable $s): string
 	{
+		if ($s instanceof HtmlStringable) {
+			$info->contentType = ContentType::Html;
+			$s = $s->__toString();
+		}
+
 		$source = $info->contentType ?: ContentType::Text;
 		if ($source === $dest) {
 			return $s;
