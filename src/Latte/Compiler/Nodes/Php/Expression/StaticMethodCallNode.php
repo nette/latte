@@ -31,7 +31,7 @@ class StaticMethodCallNode extends ExpressionNode
 		$name = match (true) {
 			$this->name instanceof VariableNode => $this->name->print($context),
 			$this->name instanceof ExpressionNode => '{' . $this->name->print($context) . '}',
-			default => $this->name,
+			default => $context->checkName($this->name),
 		};
 		return $context->dereferenceExpr($this->class)
 			. '::'

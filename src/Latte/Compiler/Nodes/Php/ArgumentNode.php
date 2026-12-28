@@ -24,7 +24,7 @@ class ArgumentNode extends Node
 
 	public function print(PrintContext $context): string
 	{
-		return ($this->name ? $this->name . ': ' : '')
+		return ($this->name ? $this->name->print($context) . ': ' : '')
 			. ($this->byRef ? '&' : '')
 			. ($this->unpack ? '...' : '')
 			. $this->value->print($context);

@@ -296,11 +296,28 @@ final class PrintContext
 	public function objectProperty(Node $node): string
 	{
 		return $node instanceof Nodes\NameNode || $node instanceof Nodes\IdentifierNode
-			? (string) $node
+			? $this->checkName($node)
 			: '{' . $node->print($this) . '}';
 	}
 
 
+	/**
+	 * Returns the name for use in PHP code. An unquoted string like foo-bar or foo.include has the same
+	 * token as a name, but PHP would see an expression in it.
+	 */
+	public function checkName(Nodes\NameNode|Nodes\IdentifierNode $node): string
+	{
+		if (!preg_match('~^[a-z_\x80-\xff\\\][\w\x80-\xff\\\]*$~Di', (string) $node)) {
+			throw new CompileException("Invalid name '$node'.", $node->position);
+		}
+
+		return (string) $node;
+	}
+
+
+	/**
+	 * Prints a property or method name as a quoted PHP string or a dynamic expression.
+	 */
 	public function memberAsString(Node $node): string
 	{
 		return $node instanceof Nodes\NameNode || $node instanceof Nodes\IdentifierNode

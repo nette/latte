@@ -54,6 +54,7 @@ class NameNode extends Node
 
 	public function print(PrintContext $context): string
 	{
+		$context->checkName($this);
 		return $this->toCodeString();
 	}
 

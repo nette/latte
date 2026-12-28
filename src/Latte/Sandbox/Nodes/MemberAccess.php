@@ -26,7 +26,7 @@ trait MemberAccess
 	private function printName(PrintContext $context, Node $name): array
 	{
 		if ($name instanceof IdentifierNode || $name instanceof NameNode) {
-			return [$context->encodeString((string) $name), (string) $name];
+			return [$context->encodeString((string) $name), $context->checkName($name)];
 		} elseif ($name instanceof StringNode) {
 			return [$name->print($context), '{' . $name->print($context) . '}'];
 		}
