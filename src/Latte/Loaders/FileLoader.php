@@ -35,10 +35,15 @@ class FileLoader implements Latte\Loader
 	public function getContent($fileName): string
 	{
 		$file = $this->baseDir . $fileName;
-		if ($this->baseDir && !Latte\Helpers::startsWith($this->normalizePath($file), $this->baseDir)) {
-			throw new Latte\RuntimeException("Template '$file' is not within the allowed path '{$this->baseDir}'.");
+		if ($this->baseDir) {
+			$path = $this->normalizePath($file);
+			if (!Latte\Helpers::startsWith($path, $this->baseDir)) {
+				throw new Latte\RuntimeException("Template '$file' is not within the allowed path '{$this->baseDir}'.");
+			}
+			$file = $path; // the checked path is the one that is read
+		}
 
-		} elseif (!is_file($file)) {
+		if (!is_file($file)) {
 			throw new Latte\RuntimeException("Missing template file '$file'.");
 
 		} elseif ($this->isExpired($fileName, time())) {
@@ -82,8 +87,9 @@ class FileLoader implements Latte\Loader
 
 	protected static function normalizePath(string $path): string
 	{
+		$path = preg_replace('#(?<![:/]|^)/{2,}#', '/', strtr($path, '\\', '/')); // an empty part would stop '..'
 		$res = [];
-		foreach (explode('/', strtr($path, '\\', '/')) as $part) {
+		foreach (explode('/', $path) as $part) {
 			if ($part === '..' && $res && end($res) !== '..') {
 				array_pop($res);
 			} elseif ($part !== '.') {
