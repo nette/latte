@@ -1,6 +1,9 @@
 [Latte: A Next-Generation Templating System for PHP](https://latte.nette.org)
 =============================================================================
 
+> [!WARNING]
+> Version 2.11 has not been supported since 2/2024. Please upgrade to the [latest version](https://github.com/nette/latte).
+
 ✅ The only truly secure templating system for PHP<br>
 ✅ You already know the syntax<br>
 ✅ It is really fast<br>
