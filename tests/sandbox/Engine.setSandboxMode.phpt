@@ -12,23 +12,11 @@ $latte = new Latte\Engine;
 $latte->setLoader(new Latte\Loaders\StringLoader);
 $latte->setPolicy((new Latte\Sandbox\SecurityPolicy)->allowTags(['=']));
 
-Assert::noError(function () use ($latte) {
-	$latte->compile('{var $abc}');
-	$latte->renderToString('{="trim"("hello")}');
-});
+Assert::same('hello', $latte->renderToString('{var $abc}{="trim"("hello ")}'));
 
-
-$latte->setSandboxMode();
 
 Assert::exception(function () use ($latte) {
-	$latte->compile('{var $abc}');
-}, Latte\CompileException::class, 'Tag {var} is not allowed.');
+	$latte->setSandboxMode();
+}, LogicException::class, 'Sandbox is disabled because it is not secure in Latte 2. Please upgrade to the latest version of Latte.');
 
-Assert::exception(function () use ($latte) {
-	$latte->renderToString('{="trim"("hello")}');
-}, Latte\SecurityViolationException::class, 'Calling trim() is not allowed.');
-
-$latte->setPolicy(null);
-Assert::exception(function () use ($latte) {
-	$latte->compile('');
-}, LogicException::class, 'In sandboxed mode you need to set a security policy.');
+Assert::same($latte, $latte->setSandboxMode(false));

@@ -438,6 +438,10 @@ class Engine
 	/** @return static */
 	public function setSandboxMode(bool $on = true)
 	{
+		if ($on) {
+			throw new \LogicException('Sandbox is disabled because it is not secure in Latte 2. Please upgrade to the latest version of Latte.');
+		}
+
 		$this->sandboxed = $on;
 		return $this;
 	}

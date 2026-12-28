@@ -35,12 +35,6 @@ Assert::match(
 	$latte->renderToString('{capture$var|stripHtml|upper}<b>Test</b>{/capture}{=$var}')
 );
 
-Assert::noError(function () use ($latte) { // uses keyword new
-	$latte->setPolicy(Latte\Sandbox\SecurityPolicy::createSafePolicy());
-	$latte->setSandboxMode();
-	$latte->renderToString('{capture $var}<html>{/capture}');
-});
-
 Assert::match( // bug #215
 	'',
 	$latte->renderToString('{capture $var|strip} <html> {/capture}')
