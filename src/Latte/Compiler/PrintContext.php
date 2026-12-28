@@ -54,20 +54,32 @@ final class PrintContext
 			$mask,
 		);
 
+		return $this->expandMask($mask, $args);
+	}
+
+
+	/**
+	 * Code printed from a template never becomes a part of the mask, it could contain a placeholder in a string.
+	 * @param  mixed[]  $args
+	 */
+	private function expandMask(string $mask, array $args): string
+	{
 		$mask = preg_replace_callback(
 			'#% (\d+) \. (escape|modify(?:Content)?) ( \( ([^()]*+|(?-2))+ \) )#xi',
-			function ($m) use ($args) {
+			function ($m) use (&$args) {
 				[, $pos, $fn, $var] = $m;
-				$var = substr($var, 1, -1);
+				$var = $this->expandMask(substr($var, 1, -1), $args);
 				if ($fn === 'escape') {
-					return $this->getEscaper()->escape($var);
+					$args[] = $this->getEscaper()->escape($var);
+				} else {
+					$arg = $args[$pos];
+					assert($arg instanceof Nodes\ModifierNode);
+					$args[] = $fn === 'modify'
+						? $arg->printSimple($this, $var)
+						: $arg->printContentAware($this, $var);
 				}
 
-				$arg = $args[$pos];
-				assert($arg instanceof Nodes\ModifierNode);
-				return $fn === 'modify'
-					? $arg->printSimple($this, $var)
-					: $arg->printContentAware($this, $var);
+				return '%' . array_key_last($args) . '.raw';
 			},
 			$mask,
 		);

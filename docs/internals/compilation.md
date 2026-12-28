@@ -53,6 +53,14 @@ cannot move to `Engine::createTemplate()`: related templates go through it too a
 passed by name. Only when a single block is rendered do they stay, as its positional
 arguments; an application must not pass parameters of a URL there.
 
+## Printed code never returns to the mask
+
+`PrintContext::format()` expands placeholders in the mask only. Code printed from the
+template (filters of `%modify`, the value of `%escape`) holds strings of its author, so it
+is kept among the arguments and inserted last; searched again, `'%1.node'` in a string
+would turn into the code of another expression and break out of its quotes. For the same
+reason a node must not put printed code into the mask itself, `%raw` is for that.
+
 ## `getIterator()` must yield references — a hard invariant
 
 `Node::&getIterator(): \Generator` declares the **reference return in the abstract
