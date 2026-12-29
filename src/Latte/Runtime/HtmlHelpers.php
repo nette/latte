@@ -38,7 +38,7 @@ final class HtmlHelpers
 	public static function isUrlAttribute(string $tag, string $attr): bool
 	{
 		$attr = strtolower($attr);
-		return in_array($attr, ['href', 'src', 'action', 'formaction'], true)
+		return in_array($attr, ['href', 'src', 'action', 'formaction', 'xlink:href'], true)
 			|| ($attr === 'data' && strtolower($tag) === 'object');
 	}
 
