@@ -226,6 +226,60 @@ class Filters
 
 
 	/**
+	 * Escapes the content of <script> or <style> in <svg>, which the browser parses as markup.
+	 */
+	public static function escapeForeignText($s): string
+	{
+		return htmlspecialchars((string) $s, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	}
+
+
+	/**
+	 * Converts the content of <script> or <style> in <svg> for usage in an HTML one, where entities have no meaning.
+	 */
+	public static function convertForeignToHtmlRawText(string $s): string
+	{
+		return self::convertJSToHtmlRawText(html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+	}
+
+
+	/**
+	 * Escapes the end of a CDATA section, even one that would arise together with the neighbouring text. The content does not change.
+	 */
+	public static function escapeCdata($s): string
+	{
+		return preg_replace('~^(?=]?>)|(?<=]])(?=>)|(?<=])\z~', ']]><![CDATA[', (string) $s);
+	}
+
+
+	/**
+	 * Converts the content of <script> or <style> in <svg> for usage in a CDATA section, where entities have no meaning.
+	 */
+	public static function convertForeignToCdata(string $s): string
+	{
+		return self::escapeCdata(html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+	}
+
+
+	/**
+	 * Converts the content of a CDATA section for usage in an HTML <script> or <style>.
+	 */
+	public static function convertCdataToHtmlRawText(string $s): string
+	{
+		return self::convertJSToHtmlRawText(str_replace(']]><![CDATA[', '', $s));
+	}
+
+
+	/**
+	 * Converts the content of a CDATA section for usage in <script> or <style> in <svg> without it.
+	 */
+	public static function convertCdataToForeign(string $s): string
+	{
+		return self::escapeForeignText(str_replace(']]><![CDATA[', '', $s));
+	}
+
+
+	/**
 	 * Converts JS and CSS for usage in <script> or <style>
 	 */
 	public static function convertJSToHtmlRawText($s): string

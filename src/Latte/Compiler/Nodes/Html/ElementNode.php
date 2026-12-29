@@ -7,7 +7,7 @@
 
 namespace Latte\Compiler\Nodes\Html;
 
-use Latte\Compiler\{Node, NodeHelpers, Nodes, Position, PrintContext, Tag};
+use Latte\Compiler\{Escaper, Node, NodeHelpers, Nodes, Position, PrintContext, Tag};
 use Latte\Compiler\Nodes\{AreaNode, AuxiliaryNode, FragmentNode};
 use Latte\ContentType;
 
@@ -99,7 +99,7 @@ class ElementNode extends AreaNode
 
 		$escaper = $context->beginEscape();
 		$escaper->enterHtmlText($this);
-		$dataBlock = $this->isRawText() && $this->is('script') && !$escaper->encodesJson();
+		$dataBlock = $escaper->getState() === Escaper::HtmlRawText && $this->is('script') && !$escaper->encodesJson();
 		$content = $this->content->print($context);
 		$context->restoreEscape();
 		if ($dataBlock) { // the end tag can be composed of several outputs

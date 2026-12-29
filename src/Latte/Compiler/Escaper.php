@@ -10,7 +10,7 @@ namespace Latte\Compiler;
 use Latte\Compiler\Nodes\Html\ElementNode;
 use Latte\ContentType;
 use Latte\Runtime\{Filters, HtmlHelpers};
-use function is_string;
+use function count, is_string;
 
 
 /**
@@ -29,6 +29,8 @@ final class Escaper
 		HtmlComment = 'html/comment',
 		HtmlBogusTag = 'html/bogus',
 		HtmlRawText = 'html/raw',
+		HtmlForeign = 'html/foreign', // <script> and <style> in <svg> and <math>
+		HtmlCdata = 'html/cdata', // the same with the content in <![CDATA[ ]]>
 		HtmlTag = 'html/tag',
 		HtmlAttribute = 'html/attr';
 
@@ -47,6 +49,8 @@ final class Escaper
 			self::HtmlAttribute => 'escapeHtmlAttr',
 			self::HtmlAttribute . '/' . self::JavaScript => 'escapeHtmlAttr',
 			self::HtmlRawText . '/' . self::JavaScript => 'convertJSToHtmlRawText',
+			self::HtmlForeign . '/' . self::JavaScript => 'escapeForeignText',
+			self::HtmlCdata . '/' . self::JavaScript => 'escapeCdata',
 			self::HtmlComment => 'escapeHtmlComment',
 		],
 		self::Css => [
@@ -54,6 +58,8 @@ final class Escaper
 			self::HtmlAttribute => 'escapeHtmlAttr',
 			self::HtmlAttribute . '/' . self::Css => 'escapeHtmlAttr',
 			self::HtmlRawText . '/' . self::Css => 'convertJSToHtmlRawText',
+			self::HtmlForeign . '/' . self::Css => 'escapeForeignText',
+			self::HtmlCdata . '/' . self::Css => 'escapeCdata',
 			self::HtmlComment => 'escapeHtmlComment',
 		],
 		self::HtmlText => [
@@ -66,6 +72,42 @@ final class Escaper
 		],
 		self::HtmlAttribute => [
 			self::HtmlText => 'convertHtmlAttrToHtml',
+		],
+		self::HtmlRawText . '/' . self::Text => [
+			self::HtmlForeign . '/' . self::Text => 'escapeForeignText',
+			self::HtmlCdata . '/' . self::Text => 'escapeCdata',
+		],
+		self::HtmlRawText . '/' . self::JavaScript => [
+			self::HtmlForeign . '/' . self::JavaScript => 'escapeForeignText',
+			self::HtmlCdata . '/' . self::JavaScript => 'escapeCdata',
+		],
+		self::HtmlRawText . '/' . self::Css => [
+			self::HtmlForeign . '/' . self::Css => 'escapeForeignText',
+			self::HtmlCdata . '/' . self::Css => 'escapeCdata',
+		],
+		self::HtmlForeign . '/' . self::Text => [
+			self::HtmlRawText . '/' . self::Text => 'convertForeignToHtmlRawText',
+			self::HtmlCdata . '/' . self::Text => 'convertForeignToCdata',
+		],
+		self::HtmlForeign . '/' . self::JavaScript => [
+			self::HtmlRawText . '/' . self::JavaScript => 'convertForeignToHtmlRawText',
+			self::HtmlCdata . '/' . self::JavaScript => 'convertForeignToCdata',
+		],
+		self::HtmlForeign . '/' . self::Css => [
+			self::HtmlRawText . '/' . self::Css => 'convertForeignToHtmlRawText',
+			self::HtmlCdata . '/' . self::Css => 'convertForeignToCdata',
+		],
+		self::HtmlCdata . '/' . self::Text => [
+			self::HtmlRawText . '/' . self::Text => 'convertCdataToHtmlRawText',
+			self::HtmlForeign . '/' . self::Text => 'convertCdataToForeign',
+		],
+		self::HtmlCdata . '/' . self::JavaScript => [
+			self::HtmlRawText . '/' . self::JavaScript => 'convertCdataToHtmlRawText',
+			self::HtmlForeign . '/' . self::JavaScript => 'convertCdataToForeign',
+		],
+		self::HtmlCdata . '/' . self::Css => [
+			self::HtmlRawText . '/' . self::Css => 'convertCdataToHtmlRawText',
+			self::HtmlForeign . '/' . self::Css => 'convertCdataToForeign',
 		],
 	];
 
@@ -118,6 +160,10 @@ final class Escaper
 					: self::JavaScript; // missing or dynamic type attribute
 			} elseif ($el->is('style')) {
 				$this->subType = self::Css;
+			}
+
+			if ($this->subType !== self::HtmlText && self::isForeign($el)) {
+				$this->state = $el->content && self::isCdata($el->content) ? self::HtmlCdata : self::HtmlForeign;
 			}
 
 		} else {
@@ -182,6 +228,16 @@ final class Escaper
 				},
 				self::HtmlComment => 'LR\Filters::escapeHtmlComment(' . $str . ')',
 				self::HtmlBogusTag => 'LR\Filters::escapeHtml(' . $str . ')',
+				self::HtmlForeign => match ($this->subType) {
+					self::JavaScript => 'LR\Filters::escapeJs(' . $str . ')',
+					self::Css => 'LR\Filters::escapeCss(' . $str . ')',
+					self::Text => 'LR\Filters::escapeForeignText(' . $str . ')',
+				},
+				self::HtmlCdata => match ($this->subType) {
+					self::JavaScript => 'LR\Filters::escapeCdata(LR\Filters::escapeJs(' . $str . '))',
+					self::Css => 'LR\Filters::escapeCdata(LR\Filters::escapeCss(' . $str . '))',
+					self::Text => 'LR\Filters::escapeCdata(' . $str . ')',
+				},
 				self::HtmlRawText => match ($this->subType) {
 					self::Text => 'LR\Filters::convertJSToHtmlRawText(' . $str . ')', // sanitization, escaping is not possible
 					self::HtmlText => 'LR\Filters::escapeHtmlRawTextHtml(' . $str . ')',
@@ -214,7 +270,7 @@ final class Escaper
 	{
 		return match ($this->contentType) {
 			ContentType::Html => $this->subType === self::JavaScript
-				&& ($this->state === self::HtmlAttribute || $this->state === self::HtmlRawText),
+				&& in_array($this->state, [self::HtmlAttribute, self::HtmlRawText, self::HtmlForeign, self::HtmlCdata], true),
 			ContentType::JavaScript => true,
 			default => false,
 		};
@@ -230,6 +286,8 @@ final class Escaper
 					self::HtmlText => 'LR\Filters::convertHtmlToHtmlRawText(' . $str . ')',
 					default => "LR\\Filters::convertJSToHtmlRawText($str)",
 				},
+				self::HtmlForeign => "LR\\Filters::escapeForeignText($str)",
+				self::HtmlCdata => "LR\\Filters::escapeCdata($str)",
 				self::HtmlComment => 'LR\Filters::escapeHtmlComment(' . $str . ')',
 				default => $str,
 			},
@@ -259,5 +317,54 @@ final class Escaper
 			isset(self::Convertors[$source][$dest]) => [Filters::class, self::Convertors[$source][$dest]],
 			default => null,
 		};
+	}
+
+
+	/**
+	 * Is the element inside <svg> or <math>, where the content of <script> and <style> is parsed as markup?
+	 */
+	private static function isForeign(ElementNode $el): bool
+	{
+		while ($el = $el->parent) {
+			if ($el->is('svg') || $el->is('math')) {
+				return true;
+			}
+			foreach (['foreignObject', 'desc', 'title', 'annotation-xml', 'mi', 'mo', 'mn', 'ms', 'mtext'] as $name) {
+				if ($el->is($name)) {
+					return false; // HTML again
+				}
+			}
+		}
+		return false;
+	}
+
+
+	/**
+	 * Is everything printed there wrapped in one CDATA section?
+	 */
+	private static function isCdata(Nodes\AreaNode $content): bool
+	{
+		$nodes = array_values(array_filter(
+			$content instanceof Nodes\FragmentNode ? $content->children : [$content],
+			fn(Node $node) => !$node instanceof Nodes\TextNode || !$node->isWhitespace(),
+		));
+		if (count($nodes) === 1 && !$nodes[0] instanceof Nodes\TextNode) { // the section can be inside {block} or {if}
+			$areas = array_filter(
+				iterator_to_array($nodes[0], preserve_keys: false),
+				fn(?Node $node) => $node instanceof Nodes\AreaNode,
+			);
+			return $areas && !array_filter($areas, fn(Nodes\AreaNode $area) => !self::isCdata($area));
+		}
+
+		$isEnd = fn(Node $node) => $node instanceof Nodes\TextNode && str_contains($node->content, ']]>');
+		$text = '';
+		foreach ($nodes as $node) {
+			$text .= $node instanceof Nodes\TextNode
+				? $node->content
+				: (NodeHelpers::findFirst($node, $isEnd) ? ']]>' : '') . "\x00";
+		}
+
+		return preg_match('~^[^<\x00]*(<!--//-->)?<!\[CDATA\[~', $text)
+			&& !str_contains(strstr($text, ']]>') ?: '', "\x00");
 	}
 }
