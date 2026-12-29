@@ -82,10 +82,6 @@ parameters:
 
 		# --- PrintContext::format() — regex-based code generation ---
 
-		-	# Regex groups guarantee offset existence, PHPStan cannot see this
-			message: '#^Offset [1-5] (does not|might not) exist on array\{#'
-			path: src/Latte/Compiler/PrintContext.php
-
 		-	# OperatorNode is abstract, print() exists on concrete subclasses
 			message: '#(OperatorNode::print\(\)|parenthesize\(\) expects Latte\\Compiler\\Nodes\\Php\\OperatorNode, Latte\\Compiler\\Node given)#'
 			path: src/Latte/Compiler/PrintContext.php

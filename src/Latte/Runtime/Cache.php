@@ -42,7 +42,7 @@ final class Cache
 
 		if (
 			class_exists($class, false) // another coroutine or fiber may have declared it while we waited for the lock
-			|| (!($signature && $lock && $signature !== stream_get_contents($lock))
+			|| (!($signature && $signature !== stream_get_contents($lock))
 				&& (@include $file) !== false) // @ - file may not exist
 		) {
 			return;

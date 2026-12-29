@@ -108,6 +108,7 @@ final class TemplateParserHtml
 		$res = new FragmentNode;
 		$res->append($this->extractIndentation());
 		$res->append($this->parseStartTag($this->element));
+		assert($this->element !== null);
 		$elem = $this->element;
 
 		$stream = $this->parser->getStream();
