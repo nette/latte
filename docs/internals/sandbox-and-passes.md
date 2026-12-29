@@ -71,6 +71,24 @@ check itself; a third-party tag that needs one registers its own pass when
 SPL would otherwise forward an unknown method called on `$iterator` to the inner
 iterator, past a policy that allows all methods of `CachingIterator`.
 
+An element access (`$obj['key']`) is checked as the method PHP calls for it: reading,
+`isset()`, `empty()` and `??` need `offsetGet`, writing needs `offsetSet`, `+=`, `++` and a
+reference need both. A nested write (`$obj['a']['b'] = 1`) only reads from `$obj` and is
+checked as a write on what it returns. When that is an array returned by reference, as
+`ArrayObject` does, the content of `$obj` changes with `offsetGet` alone; PHP does not call
+`offsetSet()` there either.
+`accessVisitor()` marks the mode before the children are visited, any other element is read.
+Destructuring reads elements too, so `Nodes\ListNode` takes nested lists out to variables,
+assigning item by item to keep the order of PHP. A
+list as the target of a loop is printed as a variable and destructured by the statement of
+`ListNode::printAfterAssign()`, which `{foreach}` and `{iterateWhile}` put behind the assignment.
+
+The trap is **the order of evaluation**: a write is checked on a reference to the variable,
+and `$v['x'] = ($v = $obj)` would replace the checked array with an object. The indexes and the
+assigned value are therefore printed as extra arguments of the innermost `offsetRef()`,
+evaluated before it checks and before any missing element is created, as PHP does it. `??=`
+evaluates its right side only when needed, so it reads first and then writes, with a check each.
+
 Constants go through the duck-typed `isConstantAllowed()`, with a `null` class for global
 ones: at compile time when both the class and the name are written in the template,
 otherwise at runtime (`constant()`). `Foo::class` and `__LINE__` reveal nothing and are not
@@ -103,11 +121,11 @@ blanket-wrapping coerced operands.
 Like `__toString`, these are outside the policy by design and documented in the manual;
 the protection is what the host passes to the template and what its policy allows:
 
-- **Methods PHP calls on its own** run without asking the policy: `__clone` (`clone`),
-  the `ArrayAccess` methods (`$obj['key']`, read or write), `getIterator`/`Iterator`
+- **Methods PHP calls on its own** run without asking the policy: `getIterator`/`Iterator`
   methods (`{foreach}` over a `Traversable`, which `iterable()` lets through) and
-  `Countable::count` (`|length`). Only `__get`/`__set` are covered, through the property
-  check of the accessed name.
+  `Countable::count` (`|length`). Covered are `__get`/`__set`, through the property check of
+  the accessed name, the `ArrayAccess` methods and `__clone` (`clone` of an object without it
+  runs no code and is allowed).
 - **String callbacks inside allowed functions are not checked.** `args()` refuses only
   array callables; a string is indistinguishable from data, so allowing `array_map` or
   `usort` allows every function. `createSafePolicy()` therefore allows no function or

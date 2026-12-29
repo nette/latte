@@ -9,7 +9,7 @@ namespace Latte\Essential\Nodes;
 
 use Latte\CompileException;
 use Latte\Compiler\Nodes\{AreaNode, StatementNode};
-use Latte\Compiler\Nodes\Php\ExpressionNode;
+use Latte\Compiler\Nodes\Php\{ExpressionNode, ListNode};
 use Latte\Compiler\{PrintContext, Tag};
 
 
@@ -65,6 +65,9 @@ class IterateWhileNode extends StatementNode
 			$this->foreach->key,
 			$this->foreach->value,
 		);
+		if ($this->foreach->value instanceof ListNode && ($after = $this->foreach->value->printAfterAssign($context))) {
+			$stmt .= "\n" . $after;
+		}
 
 		$stmt = $this->postTest
 			? $this->content->print($context) . "\n" . $stmt

@@ -33,6 +33,15 @@ class ListNode extends Node
 	}
 
 
+	/**
+	 * Prints statements that follow an assignment to the list as a target of a loop.
+	 */
+	public function printAfterAssign(PrintContext $context): string
+	{
+		return '';
+	}
+
+
 	public function validate(): void
 	{
 		foreach ($this->items as $item) {

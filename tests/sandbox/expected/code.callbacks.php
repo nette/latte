@@ -9,7 +9,7 @@
 		echo "\n";
 		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call(['a', 'b'], [])) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call(['trim'][0], [])) /* pos %d%:%d% */;
+		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call($this->global->sandbox->offset(['trim'])[0], [])) /* pos %d%:%d% */;
 		echo '
 -';
 %A%

@@ -80,7 +80,64 @@ final class SandboxExtension extends Latte\Extension
 
 	private function processPass(TemplateNode $node): void
 	{
-		(new NodeTraverser)->traverse($node, leave: $this->sandboxVisitor(...));
+		(new NodeTraverser)->traverse($node, $this->accessVisitor(...), $this->sandboxVisitor(...));
+	}
+
+
+	/**
+	 * Marks the array elements that are written to or tested, the others are read.
+	 */
+	private function accessVisitor(Node $node): void
+	{
+		$mark = function (?Node &$node, string $mode): void {
+			if ($node instanceof Expression\ArrayAccessNode) {
+				$node = new Nodes\ArrayAccessNode($node, $mode);
+			}
+		};
+
+		if ($node instanceof Expression\AssignNode) {
+			$mark($node->var, Nodes\ArrayAccessNode::Write);
+			if ($node->byRef) {
+				$mark($node->expr, Nodes\ArrayAccessNode::ReadWrite);
+			}
+
+		} elseif (
+			$node instanceof Expression\AssignOpNode
+			|| $node instanceof Expression\PreOpNode
+			|| $node instanceof Expression\PostOpNode
+		) {
+			$mark($node->var, Nodes\ArrayAccessNode::ReadWrite);
+
+		} elseif ($node instanceof Php\ListItemNode) {
+			if ($node->byRef) {
+				throw new SecurityViolationException('Destructuring by reference is not allowed.', $node->position);
+			}
+			$mark($node->value, Nodes\ArrayAccessNode::Write);
+
+		} elseif ($node instanceof Php\ArrayItemNode && $node->byRef) {
+			$mark($node->value, Nodes\ArrayAccessNode::ReadWrite);
+
+		} elseif ($node instanceof Latte\Essential\Nodes\ForeachNode) {
+			$mark($node->key, Nodes\ArrayAccessNode::Write);
+			$mark($node->value, Nodes\ArrayAccessNode::Write);
+			if ($node->byRef) {
+				$mark($node->expression, Nodes\ArrayAccessNode::ReadWrite);
+			}
+
+		} elseif ($node instanceof Latte\Essential\Nodes\CaptureNode) {
+			$mark($node->variable, Nodes\ArrayAccessNode::Write);
+
+		} elseif ($node instanceof Expression\IssetNode) {
+			foreach ($node->vars as &$var) {
+				$mark($var, Nodes\ArrayAccessNode::ReadQuietly);
+			}
+
+		} elseif ($node instanceof Expression\EmptyNode) {
+			$mark($node->expr, Nodes\ArrayAccessNode::ReadQuietly);
+
+		} elseif ($node instanceof Expression\BinaryOpNode && $node->operator === '??') {
+			$mark($node->left, Nodes\ArrayAccessNode::ReadQuietly);
+		}
 	}
 
 
@@ -179,6 +236,25 @@ final class SandboxExtension extends Latte\Extension
 			$this->warnConstants();
 			return new Nodes\ClassConstantFetchNode($node);
 
+		} elseif ($node instanceof Expression\ArrayAccessNode) {
+			return $node instanceof Nodes\ArrayAccessNode ? $node : new Nodes\ArrayAccessNode($node);
+
+		} elseif ($node instanceof Expression\AssignNode) {
+			if ($node->var instanceof Php\ListNode) {
+				$node->var = new Nodes\ListNode($node->var);
+			}
+			return new Nodes\AssignNode($node);
+
+		} elseif ($node instanceof Expression\AssignOpNode) {
+			return new Nodes\AssignOpNode($node);
+
+		} elseif ($node instanceof Expression\CloneNode) {
+			$node->expr = new Expression\AuxiliaryNode(
+				fn(PrintContext $context, Node $expr) => '$this->global->sandbox->cloneable(' . $expr->print($context) . ')',
+				[$node->expr],
+			);
+			return $node;
+
 		} elseif ($node instanceof Expression\CastNode && strtolower($node->type) === 'array') {
 			return new Expression\AuxiliaryNode(
 				fn(PrintContext $context, Node $expr) => '$this->global->sandbox->castToArray(' . $expr->print($context) . ')',
@@ -191,6 +267,9 @@ final class SandboxExtension extends Latte\Extension
 				fn(PrintContext $context, Node $expr) => '$this->global->sandbox->' . $method . '(' . $expr->print($context) . ')',
 				[$node->expression],
 			);
+			if ($node->value instanceof Php\ListNode) {
+				$node->value = new Nodes\ListNode($node->value);
+			}
 			return $node;
 
 		} elseif ($node instanceof Expression\PropertyFetchNode

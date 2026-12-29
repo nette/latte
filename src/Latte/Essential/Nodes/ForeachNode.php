@@ -72,7 +72,13 @@ class ForeachNode extends StatementNode
 
 	public function print(PrintContext $context): string
 	{
-		$content = $this->content->print($context);
+		$content = $this->value instanceof ListNode ? $this->value->printAfterAssign($context) : '';
+		$key = $this->key?->print($context);
+		if ($content && $key) { // PHP assigns the key after the value
+			$content .= "$key = \$ʟ_key;\n";
+			$key = '$ʟ_key';
+		}
+		$content .= $this->content->print($context);
 		$useIterator = $this->else || ($this->iterator ?? preg_match('#\$iterator\W|\$ʟ_it->|\Wget_defined_vars\W#', $content));
 
 		$code = $context->format(
@@ -80,7 +86,7 @@ class ForeachNode extends StatementNode
 			$useIterator
 				? $context->format('$iterator = $ʟ_it = new Latte\Essential\CachingIterator(%node, $ʟ_it ?? null)', $this->expression)
 				: $this->expression->print($context),
-			$this->printArgs($context),
+			$this->printArgs($context, $key),
 			$this->position,
 			$content,
 		);
@@ -135,9 +141,9 @@ class ForeachNode extends StatementNode
 	}
 
 
-	private function printArgs(PrintContext $context): string
+	private function printArgs(PrintContext $context, ?string $key): string
 	{
-		return ($this->key ? $this->key->print($context) . ' => ' : '')
+		return ($key ? $key . ' => ' : '')
 			. ($this->byRef ? '&' : '')
 			. $this->value->print($context);
 	}
