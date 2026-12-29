@@ -1,5 +1,8 @@
 [![Latte](https://github.com/nette/latte/assets/194960/76c098ff-427c-4b30-9676-97e2d8fd4a56)](https://latte.nette.org)
 
+> [!WARNING]
+> Version 3.0 has not been supported since 11/2026. Please upgrade to the [latest version](https://github.com/nette/latte).
+
  <!---->
 
 <h3>
