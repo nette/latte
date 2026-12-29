@@ -97,9 +97,14 @@ class ElementNode extends AreaNode
 
 		$res .= $this->tagNode->print($context); // calls $this->printStartTag()
 
-		$context->beginEscape()->enterHtmlText($this);
+		$escaper = $context->beginEscape();
+		$escaper->enterHtmlText($this);
+		$dataBlock = $this->isRawText() && $this->is('script') && !$escaper->encodesJson();
 		$content = $this->content->print($context);
 		$context->restoreEscape();
+		if ($dataBlock) { // the end tag can be composed of several outputs
+			$content = "ob_start(fn() => ''); try { $content } finally { echo LR\\HtmlHelpers::sanitizeDataBlock(ob_get_clean()); } ";
+		}
 
 		$res .= $this->breakable
 			? 'try { ' . $content . ' } finally { echo ' . $endTag . '; } '
