@@ -18,12 +18,12 @@ Assert::match(
 );
 
 Assert::match(
-	'<script>"<>"</script>',
+	'<script>"\u003C\u003E"</script>',
 	$latte->renderToString('<script>{="<>"}</script>'),
 );
 
 Assert::match(
-	'<script>"<\/" "]]\u003E" "\u003C!" </script>',
+	'<script>"\u003C/" "]]\u003E" "\u003C!" </script>',
 	$latte->renderToString('<script>{="</"} {="]]>"} {="<!"} </script>'),
 );
 
@@ -76,59 +76,59 @@ Assert::match(
 );
 
 Assert::match(
-	'<script type="TEXT/X-JAVASCRIPT">"<>"</script>',
+	'<script type="TEXT/X-JAVASCRIPT">"\u003C\u003E"</script>',
 	$latte->renderToString('<script type="TEXT/X-JAVASCRIPT">{="<>"}</script>'),
 );
 
 Assert::match(
-	'<script type="module">"<>"</script>',
+	'<script type="module">"\u003C\u003E"</script>',
 	$latte->renderToString('<script type="module">{="<>"}</script>'),
 );
 
 Assert::match( // GDPR usage, see #282
-	'<script type="text/plain">"<>"</script>',
+	'<script type="text/plain">"\u003C\u003E"</script>',
 	$latte->renderToString('<script type="text/plain">{="<>"}</script>'),
 );
 
 Assert::match(
-	'<script type="application/json">{ foo:"<>" }</script>',
+	'<script type="application/json">{ foo:"\u003C\u003E" }</script>',
 	$latte->renderToString('<script type="application/json">{ foo:{="<>"} }</script>'),
 );
 
 Assert::match(
-	'<script type="application/ld+json">{ foo:"<>" }</script>',
+	'<script type="application/ld+json">{ foo:"\u003C\u003E" }</script>',
 	$latte->renderToString('<script type="application/ld+json">{ foo:{="<>"} }</script>'),
 );
 
 Assert::match(
-	'<script type="importmap">{ foo:"<>" }</script>',
+	'<script type="importmap">{ foo:"\u003C\u003E" }</script>',
 	$latte->renderToString('<script type="importmap">{ foo:{="<>"} }</script>'),
 );
 
 Assert::match(
-	'<script type="">{ foo:"<>" }</script>',
+	'<script type="">{ foo:"\u003C\u003E" }</script>',
 	$latte->renderToString('<script type="">{ foo:{="<>"} }</script>'),
 );
 
 Assert::match(
-	'<script type>{ foo:"<>" }</script>',
+	'<script type>{ foo:"\u003C\u003E" }</script>',
 	$latte->renderToString('<script type>{ foo:{="<>"} }</script>'),
 );
 
 // whitespace around type is ignored like in browsers
 Assert::match(
-	'<script type=" text/javascript ">"<>"</script>',
+	'<script type=" text/javascript ">"\u003C\u003E"</script>',
 	$latte->renderToString('<script type=" text/javascript ">{="<>"}</script>'),
 );
 
 // dynamic type attribute is treated as JavaScript
 Assert::match(
-	'<script type="text/javascript">"<>"</script>',
+	'<script type="text/javascript">"\u003C\u003E"</script>',
 	$latte->renderToString('<script type="{$type}">{="<>"}</script>', ['type' => 'text/javascript']),
 );
 
 Assert::match(
-	'<script type="a-b">"<>"</script>',
+	'<script type="a-b">"\u003C\u003E"</script>',
 	$latte->renderToString('<script type="a-{$x}">{="<>"}</script>', ['x' => 'b']),
 );
 
@@ -139,7 +139,7 @@ Assert::match(
 );
 
 Assert::match(
-	'<script> "<div title=\'<\/script>\'><\/div>" </script>',
+	'<script> "\u003Cdiv title=\u0027\u003C/script\u003E\u0027\u003E\u003C/div\u003E" </script>',
 	$latte->renderToString(
 		'<script> {$foo} </script>',
 		['foo' => new Html("<div title='</script>'></div>")],
@@ -149,7 +149,7 @@ Assert::match(
 
 // attributes
 Assert::match(
-	'<div onclick="&quot;&lt;&gt;&quot;"></div>',
+	'<div onclick="&quot;\u003C\u003E&quot;"></div>',
 	$latte->renderToString('<div onclick="{="<>"}"></div>'),
 );
 

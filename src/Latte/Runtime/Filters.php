@@ -10,7 +10,7 @@ namespace Latte\Runtime;
 use Latte;
 use Latte\{ContentType, RuntimeException};
 use Nette;
-use const ENT_HTML5, ENT_NOQUOTES, ENT_QUOTES, ENT_SUBSTITUTE, ENT_XML1, JSON_INVALID_UTF8_SUBSTITUTE, JSON_THROW_ON_ERROR, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE;
+use const ENT_HTML5, ENT_NOQUOTES, ENT_QUOTES, ENT_SUBSTITUTE, ENT_XML1, JSON_HEX_AMP, JSON_HEX_APOS, JSON_HEX_TAG, JSON_INVALID_UTF8_SUBSTITUTE, JSON_THROW_ON_ERROR, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE;
 
 
 /**
@@ -167,7 +167,8 @@ class Filters
 	public static function escapeCss($s): string
 	{
 		// http://www.w3.org/TR/2006/WD-CSS21-20060411/syndata.html#q6
-		return addcslashes((string) $s, "\x00..\x1F!\"#$%&'()*+,./:;<=>?@[\\]^`{|}~");
+		$s = addcslashes((string) $s, "\x00..\x1F!\"#$%&'()*+,./:;<=>?@[\\]^`{|}~");
+		return strtr($s, ['\<' => '\3C ', '\&' => '\26 ']); // the browser looks for tags and entities inside <svg>
 	}
 
 
@@ -180,8 +181,12 @@ class Filters
 			$s = $s->__toString();
 		}
 
-		$json = json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
-		return str_replace([']]>', '<!', '</'], [']]\u003E', '\u003C!', '<\/'], $json);
+		$json = json_encode(
+			$s,
+			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS
+			| JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR,
+		);
+		return str_replace(['`', '$', '*/'], ['\u0060', '\u0024', '*\/'], $json);
 	}
 
 

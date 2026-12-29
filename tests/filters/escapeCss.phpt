@@ -14,8 +14,8 @@ Assert::same('', Filters::escapeCss(null));
 Assert::same('', Filters::escapeCss(''));
 Assert::same('1', Filters::escapeCss(1));
 Assert::same('string', Filters::escapeCss('string'));
-Assert::same('\<br\>', Filters::escapeCss(new Latte\Runtime\Html('<br>')));
-Assert::same('\!\"\#\$\%\&\\\'\(\)\*\+\,\.\/\:\;\<\=\>\?\@\[\\\\\]\^\`\{\|\}\~', Filters::escapeCss('!"#$%&\'()*+,./:;<=>?@[\]^`{|}~'));
+Assert::same('\3C br\>', Filters::escapeCss(new Latte\Runtime\Html('<br>')));
+Assert::same('\!\"\#\$\%\26 \\\'\(\)\*\+\,\.\/\:\;\3C \=\>\?\@\[\\\\\]\^\`\{\|\}\~', Filters::escapeCss('!"#$%&\'()*+,./:;<=>?@[\]^`{|}~'));
 
 // invalid UTF-8
 Assert::same("foo \u{D800} bar", Filters::escapeCss("foo \u{D800} bar")); // invalid codepoint high surrogates

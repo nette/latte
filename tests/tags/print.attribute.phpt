@@ -85,7 +85,7 @@ test('style attribute', function () {
 			<span style="0"></span>
 			<span style="123"></span>
 			<span style=""></span>
-			<span style="one\&amp;two"></span>
+			<span style="one\26 two"></span>
 			<span style="1"></span>
 			<span style=""></span>
 			<span style=""></span>
@@ -117,12 +117,12 @@ test('on* attribute', function () {
 			<span onclick="0"></span>
 			<span onclick="123"></span>
 			<span onclick="&quot;&quot;"></span>
-			<span onclick="&quot;one&amp;two&quot;"></span>
+			<span onclick="&quot;one\u0026two&quot;"></span>
 			<span onclick="true"></span>
 			<span onclick="false"></span>
 			<span onclick="null"></span>
 
-			<span onclick="123 -- &quot;one&amp;two&apos;\&quot;&quot; -- true -- false -- null -- &quot;one&amp;amp;&lt;br&gt;&quot; -- &#123;}"></span>
+			<span onclick="123 -- &quot;one\u0026two\u0027\&quot;&quot; -- true -- false -- null -- &quot;one\u0026amp;\u003Cbr\u003E&quot; -- &#123;}"></span>
 			XX,
 		$latte->renderToString(<<<'XX'
 			<span onclick={=0}></span>

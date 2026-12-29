@@ -12,12 +12,12 @@ require __DIR__ . '/../bootstrap.php';
 $latte = createLatte();
 
 Assert::match(
-	'<style>\<\></style>',
+	'<style>\3C \></style>',
 	$latte->renderToString('<style>{="<>"}</style>'),
 );
 
 Assert::match(
-	'<style>\<\/ \]\]\> \<\! </style>',
+	'<style>\3C \/ \]\]\> \3C \! </style>',
 	$latte->renderToString('<style>{="</"} {="]]>"} {="<!"} </style>'),
 );
 
@@ -37,12 +37,12 @@ Assert::match(
 );
 
 Assert::match(
-	'<style type="TEXT/CSS">\<\></style>',
+	'<style type="TEXT/CSS">\3C \></style>',
 	$latte->renderToString('<style type="TEXT/CSS">{="<>"}</style>'),
 );
 
 Assert::match( // type is ignored
-	'<style type="text/html">\<\></style>',
+	'<style type="text/html">\3C \></style>',
 	$latte->renderToString('<style type="text/html">{="<>"}</style>'),
 );
 
