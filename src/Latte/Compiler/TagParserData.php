@@ -1507,6 +1507,7 @@ trait TagParserData
 				break;
 			case 222:
 				$this->semValue = new Expression\ArrayNode($this->semStack[$pos - 1], $this->startPos($pos - 3), $this->endPos($pos));
+				$this->checkArrayItems($this->semValue);
 				break;
 			case 223:
 				$this->semValue = $this->semStack[$pos];

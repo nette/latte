@@ -546,10 +546,16 @@ final class TagParser
 	private function finalizeShortArrays(): void
 	{
 		foreach ($this->shortArrays as $node) {
-			foreach ($node->items as $item) {
-				if ($item->value instanceof Expression\TemporaryNode) {
-					throw new CompileException('Cannot use empty array elements or list() in arrays.', $item->position);
-				}
+			$this->checkArrayItems($node);
+		}
+	}
+
+
+	private function checkArrayItems(Expression\ArrayNode $array): void
+	{
+		foreach ($array->items as $item) {
+			if ($item->value instanceof Expression\TemporaryNode) {
+				throw new CompileException('Cannot use empty array elements or list() in arrays.', $item->position);
 			}
 		}
 	}

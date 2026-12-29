@@ -78,6 +78,18 @@ Assert::exception(
 );
 
 Assert::exception(
+	fn() => parseCode('array(1, , 2)'),
+	Latte\CompileException::class,
+	'Cannot use empty array elements or list() in arrays (on line 1 at column 8)',
+);
+
+Assert::exception(
+	fn() => parseCode('array(list($x))'),
+	Latte\CompileException::class,
+	'Cannot use empty array elements or list() in arrays (on line 1 at column 7)',
+);
+
+Assert::exception(
 	fn() => parseCode('[array($x)] = []'),
 	Latte\CompileException::class,
 	'Cannot write to the expression: [$x] (on line 1 at column 2)',
