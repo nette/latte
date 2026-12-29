@@ -76,13 +76,15 @@ class IncludeBlockNode extends StatementNode
 
 	public function print(PrintContext $context): string
 	{
+		$escaper = $context->getEscaper();
 		$noEscape = $this->modifier->hasFilter('noescape');
-		$contentFilter = count($this->modifier->filters) > (int) $noEscape
-			? $context->format(
-				'function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %modifyContent($s); }',
-				$this->modifier,
-			)
-			: ($noEscape || $this->parent ? '' : PhpHelpers::dump($context->getEscaper()->export()));
+		$content = count($this->modifier->filters) > (int) $noEscape
+			? $context->format('%modifyContent($s)', $this->modifier)
+			: '$s';
+		$content = $noEscape ? $escaper->escapeMandatory($content) : $content;
+		$contentFilter = $content === '$s'
+			? ($noEscape || $this->parent ? '' : PhpHelpers::dump($escaper->export()))
+			: $context->format('function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %raw; }', $content);
 
 		return $this->from
 			? $this->printBlockFrom($context, $contentFilter)

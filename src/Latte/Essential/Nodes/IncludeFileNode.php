@@ -51,18 +51,20 @@ class IncludeFileNode extends StatementNode
 
 	public function print(PrintContext $context): string
 	{
+		$escaper = $context->getEscaper();
 		$noEscape = $this->modifier->hasFilter('noescape');
+		$content = count($this->modifier->filters) > (int) $noEscape
+			? $context->format('%modifyContent($s)', $this->modifier)
+			: '$s';
+		$content = $noEscape ? $escaper->escapeMandatory($content) : $content;
 		return $context->format(
 			'$this->createTemplate(%raw, %raw? + $this->params, %dump)->renderToContentType(%raw) %line;',
 			$context->ensureString($this->file, 'Template name'),
 			$context->ensureArguments($this->args),
 			$this->mode,
-			count($this->modifier->filters) > (int) $noEscape
-				? $context->format(
-					'function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %modifyContent($s); }',
-					$this->modifier,
-				)
-				: PhpHelpers::dump($noEscape ? null : $context->getEscaper()->export()),
+			$content === '$s'
+				? PhpHelpers::dump($noEscape ? null : $escaper->export())
+				: $context->format('function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %raw; }', $content),
 			$this->position,
 		);
 	}

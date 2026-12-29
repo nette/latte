@@ -23,8 +23,13 @@ test('block type compatibility in HTML contexts', function () {
 	);
 
 	Assert::same(
-		'<meta content="b"ar">b"ar',
+		'<meta content="b&quot;ar">b"ar',
 		$latte->renderToString('<meta content={include foo|noescape}>{block foo}{$value}{/block}', ['value' => 'b"ar']),
+	);
+
+	Assert::same( // <!-- --> cannot be ended by the content
+		'<!--a- - >b-->a-->b',
+		$latte->renderToString('<!--{include foo|noescape}-->{block foo}{$value|noescape}{/block}', ['value' => 'a-->b']),
 	);
 
 	Assert::same(
@@ -296,9 +301,9 @@ Assert::same('<p> " " <</p>', $latte->renderToString('context1c'));
 
 Assert::same('<p title=" &quot; &quot; &lt;"></p>', $latte->renderToString('context2'));
 
-Assert::same('<p title="<hr><script></script> " &quot; &lt;"></p>', $latte->renderToString('context2a'));
+Assert::same('<p title="<hr><script></script> &quot; &quot; &lt;"></p>', $latte->renderToString('context2a'));
 Assert::same('<p title=" &quot; &quot; &lt;"></p>', $latte->renderToString('context2b'));
-Assert::same('<p title=" " " <"></p>', $latte->renderToString('context2c'));
+Assert::same('<p title=" &quot; &quot; <"></p>', $latte->renderToString('context2c'));
 
 Assert::same('<p title=" &quot; &quot; &lt;"></p>', $latte->renderToString('context3'));
 
