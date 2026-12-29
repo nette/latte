@@ -53,9 +53,9 @@ class IncludeFileNode extends StatementNode
 	{
 		$noEscape = $this->modifier->hasFilter('noescape');
 		return $context->format(
-			'$this->createTemplate(%raw, %node? + $this->params, %dump)->renderToContentType(%raw) %line;',
+			'$this->createTemplate(%raw, %raw? + $this->params, %dump)->renderToContentType(%raw) %line;',
 			$context->ensureString($this->file, 'Template name'),
-			$this->args,
+			$context->ensureArguments($this->args),
 			$this->mode,
 			count($this->modifier->filters) > (int) $noEscape
 				? $context->format(

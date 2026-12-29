@@ -101,11 +101,11 @@ class IncludeBlockNode extends StatementNode
 
 		return $context->format(
 			'$this->render' . ($this->parent ? 'ParentBlock' : 'Block')
-			. '(%raw, %node? + '
+			. '(%raw, %raw? + '
 			. (isset($block) && !$block->parameters ? 'get_defined_vars()' : '[]')
 			. '%raw) %line;',
 			$context->ensureString($this->name, 'Block name'),
-			$this->args,
+			$context->ensureArguments($this->args),
 			$contentFilter ? ", $contentFilter" : '',
 			$this->position,
 		);
@@ -115,9 +115,9 @@ class IncludeBlockNode extends StatementNode
 	private function printBlockFrom(PrintContext $context, string $contentFilter): string
 	{
 		return $context->format(
-			'$this->createTemplate(%raw, %node? + $this->params, "include")->renderToContentType(%raw, %raw) %line;',
+			'$this->createTemplate(%raw, %raw? + $this->params, "include")->renderToContentType(%raw, %raw) %line;',
 			$context->ensureString($this->from, 'Template name'),
-			$this->args,
+			$context->ensureArguments($this->args),
 			$contentFilter,
 			$context->ensureString($this->name, 'Block name'),
 			$this->position,

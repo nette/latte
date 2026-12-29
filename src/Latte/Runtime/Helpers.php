@@ -7,6 +7,7 @@
 
 namespace Latte\Runtime;
 
+use Latte;
 use function is_string;
 
 
@@ -23,5 +24,22 @@ class Helpers
 	public static function stringOrNull(mixed $value): ?string
 	{
 		return is_string($value) ? $value : null;
+	}
+
+
+	/**
+	 * Checks that arguments passed to another template or block do not set internal variables.
+	 * @param  array<mixed>  $args
+	 * @return array<mixed>
+	 */
+	public static function checkArguments(array $args): array
+	{
+		foreach (array_keys($args) as $name) {
+			if (is_string($name) && str_starts_with($name, 'ʟ_')) {
+				throw new Latte\RuntimeException("Forbidden variable \$$name.");
+			}
+		}
+
+		return $args;
 	}
 }
