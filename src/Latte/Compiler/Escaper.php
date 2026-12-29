@@ -341,17 +341,17 @@ class Escaper
 		return match ($this->contentType) {
 			ContentType::Html => match ($this->state) {
 				self::HtmlText => match ($this->subType) {
-					self::RcData => "LR\\HtmlHelpers::convertHtmlToRcData((string) $str)",
+					self::RcData => "LR\\HtmlHelpers::convertHtmlToRcData((string) ($str))",
 					default => $str,
 				},
 				self::HtmlAttribute => match ($this->subType) {
-					self::HtmlText => "LR\\HtmlHelpers::escapeAttr((string) $str)",
+					self::HtmlText => "LR\\HtmlHelpers::escapeAttr((string) ($str))",
 					default => "LR\\HtmlHelpers::escapeQuotes($str)",
 				},
 				self::HtmlForeign => "LR\\HtmlHelpers::escapeRcData((string) ($str))",
 				self::HtmlCdata => "LR\\HtmlHelpers::escapeCdata($str)",
 				self::HtmlRawText => match ($this->subType) {
-					self::HtmlText => 'LR\HtmlHelpers::convertHtmlToRawText(' . $str . ')',
+					self::HtmlText => 'LR\HtmlHelpers::convertHtmlToRawText((string) (' . $str . '))',
 					default => "LR\\HtmlHelpers::convertJSToRawText($str)",
 				},
 				self::HtmlComment => throw new Latte\CompileException('Using |noescape is not allowed in this context.', $position),
