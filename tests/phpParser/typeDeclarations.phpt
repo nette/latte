@@ -58,9 +58,8 @@ Latte\Compiler\Nodes\Php\Expression\ArrayNode
    |  |  |  |  |  |  name: 'c'
    |  |  |  |  |  |  position: 4:11
    |  |  |  |  |  default: null
-   |  |  |  |  |  type: Latte\Compiler\Nodes\Php\NameNode
+   |  |  |  |  |  type: Latte\Compiler\Nodes\Php\IdentifierNode
    |  |  |  |  |  |  name: 'callable'
-   |  |  |  |  |  |  kind: 1
    |  |  |  |  |  |  position: 4:2
    |  |  |  |  |  byRef: false
    |  |  |  |  |  variadic: false

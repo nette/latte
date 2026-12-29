@@ -27,4 +27,4 @@ Assert::same(
 );
 
 __halt_compiler();
-fn($a, array $b, namespace\callable $c, E $d, ?Foo $e, A|iterable|null $f, A&B $g): never => null
+fn($a, array $b, callable $c, E $d, ?Foo $e, A|iterable|null $f, A&B $g): never => null
