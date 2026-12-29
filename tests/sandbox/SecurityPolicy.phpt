@@ -114,7 +114,7 @@ Assert::exception(
 	"Access to 'prop' property on a stdClass object is not allowed.",
 );
 
-$policy->allowProperties('sTdClass', ['pRop']);
+$policy->allowProperties('sTdClass', ['prop']);
 
 Assert::noError(fn() => $latte->renderToString('{=$obj->prop}', ['obj' => (object) ['prop' => 123]]));
 
