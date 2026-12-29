@@ -54,7 +54,7 @@ test('includes within XML', function () use ($latte) {
 	Assert::match(<<<"X"
 		<r a="a&lt;&quot;\u{FFFD}">a&lt;&quot;\u{FFFD}</r>
 		<r><a>a&lt;&quot;\u{FFFD}</a></r>
-		<r>&quot;a&lt;\\&quot;\\u0001&quot;</r>
+		<r>&quot;a\\u003C\\&quot;\\u0001&quot;</r>
 		<!--a<"\x01-->
 		X, $latte->renderToString('xmlMain', ['v' => "a<\"\x01"]));
 
@@ -126,7 +126,10 @@ test('XML and HTML into each other are deprecated', function () use ($latte) {
 		'Converting content type XML into HTML is deprecated, XML and HTML will be incompatible.',
 	);
 	Assert::error(
-		fn() => Assert::same('<script>"<i>a&lt;<\/i>"</script>', $latte->renderToString('xmlIntoScript', ['v' => 'a<'])),
+		fn() => Assert::same(
+			'<script>"\u003Ci\u003Ea\u0026lt;\u003C/i\u003E"</script>',
+			$latte->renderToString('xmlIntoScript', ['v' => 'a<']),
+		),
 		E_USER_DEPRECATED,
 		'Converting content type XML into HTML/RAW/JS is deprecated, XML and HTML will be incompatible.',
 	);

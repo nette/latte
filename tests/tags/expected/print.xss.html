@@ -7,7 +7,7 @@
 
 <STYLE type="text/css">
 <!--
-#some\&\<\>\"\'\/chars {
+#some\26 \3C \>\"\'\/chars {
 	background: blue;
 }
 -->
@@ -19,9 +19,9 @@ alert('</div>');
 
 var prop = ["John","Mary","Paul","]]\u003E \u003C!--"];
 
-document.getElementById("some&<>\"'/chars").style.backgroundColor = 'red';
+document.getElementById("some\u0026\u003C\u003E\"\u0027/chars").style.backgroundColor = 'red';
 
-var html = "<div title='1/2\"'><\/div>" || "<span title='/\"'>foo<\/span>";
+var html = "\u003Cdiv title=\u00271/2\"\u0027\u003E\u003C/div\u003E" || "\u003Cspan title=\u0027/\"\u0027\u003Efoo\u003C/span\u003E";
 -->
 </script>
 
@@ -33,11 +33,11 @@ var prop2 = ["John","Mary","Paul","]]\u003E \u003C!--"];
 /* ]]> */
 </SCRIPT>
 
-<p onclick='alert(&quot;some&amp;&lt;&gt;\&quot;&apos;/chars&quot;);alert("hello");'
+<p onclick='alert(&quot;some\u0026\u003C\u003E\&quot;\u0027/chars&quot;);alert("hello");'
  title="some&amp;&lt;&gt;&quot;&apos;/chars"
- STYLE="color:some\&amp;\&lt;\&gt;\&quot;\&apos;\/chars;"
+ STYLE="color:some\26 \3C \&gt;\&quot;\&apos;\/chars;"
  rel="some&amp;&lt;&gt;&quot;&apos;/chars"
- onblur="alert(&quot;some&amp;&lt;&gt;\&quot;&apos;/chars&quot;)"
+ onblur="alert(&quot;some\u0026\u003C\u003E\&quot;\u0027/chars&quot;)"
  alt=' &lt;span title=&apos;/&quot;&apos;&gt;foo&lt;/span&gt;'
- onfocus="alert(&quot;&lt;div title=&apos;1/2\&quot;&apos;&gt;&lt;\/div&gt;&quot;)"
+ onfocus="alert(&quot;\u003Cdiv title=\u00271/2\&quot;\u0027\u003E\u003C/div\u003E&quot;)"
 >click on me some&amp;&lt;&gt;"'/chars</p>

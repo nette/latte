@@ -249,7 +249,7 @@ test('on* attribute', function () {
 			<span></span>
 			<span></span>
 
-			<span onclick="123 -- &quot;one&amp;two&apos;\&quot;&quot; -- true -- false -- null -- &quot;one&amp;amp;&lt;br&gt;&quot; -- &#123;}"></span>
+			<span onclick="123 -- &quot;one\u0026two\u0027\&quot;&quot; -- true -- false -- null -- &quot;one\u0026amp;\u003Cbr\u003E&quot; -- &#123;}"></span>
 			XX,
 		// @ invalid values trigger a warning
 		@$latte->renderToString(<<<'XX'

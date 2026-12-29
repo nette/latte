@@ -11,7 +11,7 @@ use Latte;
 use Latte\{ContentType, RuntimeException};
 use Nette;
 use function is_string;
-use const JSON_INVALID_UTF8_SUBSTITUTE, JSON_THROW_ON_ERROR, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE;
+use const JSON_HEX_AMP, JSON_HEX_APOS, JSON_HEX_TAG, JSON_INVALID_UTF8_SUBSTITUTE, JSON_THROW_ON_ERROR, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE;
 
 
 /**
@@ -36,12 +36,13 @@ class Helpers
 	public static function escapeCss(mixed $s): string
 	{
 		// http://www.w3.org/TR/2006/WD-CSS21-20060411/syndata.html#q6
-		return addcslashes((string) $s, "\x00..\x1F!\"#$%&'()*+,./:;<=>?@[\\]^`{|}~");
+		$s = addcslashes((string) $s, "\x00..\x1F!\"#$%&'()*+,./:;<=>?@[\\]^`{|}~");
+		return strtr($s, ['\<' => '\3C ', '\&' => '\26 ']); // a tag and an entity inside <svg>
 	}
 
 
 	/**
-	 * Escapes variables for use inside <script>.
+	 * Escapes variables for use inside <script>. Characters with a meaning outside the literal are written as codes.
 	 */
 	public static function escapeJs(mixed $s): string
 	{
@@ -49,8 +50,12 @@ class Helpers
 			$s = $s->__toString();
 		}
 
-		$json = json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
-		return str_replace([']]>', '<!', '</'], [']]\u003E', '\u003C!', '<\/'], $json);
+		$json = json_encode(
+			$s,
+			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS
+			| JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR,
+		);
+		return str_replace(['`', '$', '*/'], ['\u0060', '\u0024', '*\/'], $json);
 	}
 
 

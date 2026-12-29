@@ -34,7 +34,7 @@ $params = [
 
 // JavaScript, like onclick
 Assert::same(
-	'<a onclick="f(&quot;&lt;b&gt;\&quot;a\&quot; &amp; &#123;&lt;\/b&gt;&quot;)" x-on:click="f(&quot;&lt;b&gt;\&quot;a\&quot; &amp; &#123;&lt;\/b&gt;&quot;)" X-ON:Click="f(&quot;&lt;b&gt;\&quot;a\&quot; &amp; &#123;&lt;\/b&gt;&quot;)">',
+	'<a onclick="f(&quot;\u003Cb\u003E\&quot;a\&quot; \u0026 &#123;\u003C/b\u003E&quot;)" x-on:click="f(&quot;\u003Cb\u003E\&quot;a\&quot; \u0026 &#123;\u003C/b\u003E&quot;)" X-ON:Click="f(&quot;\u003Cb\u003E\&quot;a\&quot; \u0026 &#123;\u003C/b\u003E&quot;)">',
 	$latte->renderToString('<a onclick="f({$x})" x-on:click="f({$x})" X-ON:Click="f({$x})">', $params),
 );
 
@@ -46,7 +46,7 @@ Assert::same(
 
 // CSS, like style
 Assert::same(
-	'<a style="a:\&lt;b\&gt;\&quot;a\&quot; \&amp; \&#123;\&lt;\/b\&gt;" x-style="a:\&lt;b\&gt;\&quot;a\&quot; \&amp; \&#123;\&lt;\/b\&gt;">',
+	'<a style="a:\3C b\&gt;\&quot;a\&quot; \26  \&#123;\3C \/b\&gt;" x-style="a:\3C b\&gt;\&quot;a\&quot; \26  \&#123;\3C \/b\&gt;">',
 	$latte->renderToString('<a style="a:{$x}" x-style="a:{$x}">', $params),
 );
 
@@ -82,7 +82,7 @@ Assert::contains('NAttrNode::attrs($ʟ_tmp, false, tag: \'a\')', createLatte()->
 
 // blocks
 Assert::same(
-	'<a onclick="f(&quot;&lt;i&gt;&amp;lt;b&amp;gt;\&quot;a\&quot; &amp;amp; &#123;&amp;lt;/b&amp;gt;&lt;\/i&gt;&quot;)" x-on:click="f(&quot;&lt;i&gt;&amp;lt;b&amp;gt;\&quot;a\&quot; &amp;amp; &#123;&amp;lt;/b&amp;gt;&lt;\/i&gt;&quot;)" data-tippy-content="<p>&lt;i&gt;&amp;lt;b&amp;gt;&quot;a&quot; &amp;amp; &#123;&amp;lt;/b&amp;gt;&lt;/i&gt;">',
+	'<a onclick="f(&quot;\u003Ci\u003E\u0026lt;b\u0026gt;\&quot;a\&quot; \u0026amp; &#123;\u0026lt;/b\u0026gt;\u003C/i\u003E&quot;)" x-on:click="f(&quot;\u003Ci\u003E\u0026lt;b\u0026gt;\&quot;a\&quot; \u0026amp; &#123;\u0026lt;/b\u0026gt;\u003C/i\u003E&quot;)" data-tippy-content="<p>&lt;i&gt;&amp;lt;b&amp;gt;&quot;a&quot; &amp;amp; &#123;&amp;lt;/b&amp;gt;&lt;/i&gt;">',
 	$latte->renderToString(
 		'{define b}<i>{$x}</i>{/define}<a onclick="f({include b})" x-on:click="f({include b})" data-tippy-content="<p>{include b}">',
 		$params,

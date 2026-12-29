@@ -331,11 +331,11 @@ $latte->setLoader(new Latte\Loaders\StringLoader([
 ]));
 
 Assert::same(
-	'<p onclick="&quot;alert(\&quot;&lt;\/script&gt;\&quot;) &amp;lt;&quot;"></p>',
+	'<p onclick="&quot;alert(\&quot;\u003C/script\u003E\&quot;) \u0026lt;&quot;"></p>',
 	$latte->renderToString('context1', ['x' => '&lt;']),
 );
-Assert::same('<script>"alert(\"<\/script>\") &lt;"</script>', $latte->renderToString('context2', ['x' => '&lt;']));
-Assert::same('x = "alert(\"<\/script>\") &lt;";', $latte->renderToString('context3', ['x' => '&lt;']));
+Assert::same('<script>"alert(\"\u003C/script\u003E\") \u0026lt;"</script>', $latte->renderToString('context2', ['x' => '&lt;']));
+Assert::same('x = "alert(\"\u003C/script\u003E\") \u0026lt;";', $latte->renderToString('context3', ['x' => '&lt;']));
 Assert::exception(
 	fn() => $latte->renderToString('context4', ['x' => '&lt;']),
 	Latte\RuntimeException::class,
@@ -382,13 +382,16 @@ Assert::same('<p title=" &quot; &quot; <"></p>', $latte->renderToString('context
 
 Assert::same('<p title=" &quot; &quot; &lt;"></p>', $latte->renderToString('context3'));
 
-Assert::same('<script>"<hr><script><\/script> \" &quot; &lt;"</script>', $latte->renderToString('context4'));
 Assert::same(
-	'<p onclick="x = &quot;&lt;hr&gt;&lt;script&gt;&lt;\/script&gt; \&quot; &amp;quot; &amp;lt;&quot;"></p>',
+	'<script>"\u003Chr\u003E\u003Cscript\u003E\u003C/script\u003E \" \u0026quot; \u0026lt;"</script>',
+	$latte->renderToString('context4'),
+);
+Assert::same(
+	'<p onclick="x = &quot;\u003Chr\u003E\u003Cscript\u003E\u003C/script\u003E \&quot; \u0026quot; \u0026lt;&quot;"></p>',
 	$latte->renderToString('context4b'),
 );
-Assert::same('x = "<hr><script><\/script> \" &quot; &lt;";', $latte->renderToString('context4c'));
-Assert::same('<p onclick="x = &quot; \&quot; \&quot; &lt;&quot;"></p>', $latte->renderToString('context4d'));
+Assert::same('x = "\u003Chr\u003E\u003Cscript\u003E\u003C/script\u003E \" \u0026quot; \u0026lt;";', $latte->renderToString('context4c'));
+Assert::same('<p onclick="x = &quot; \&quot; \&quot; \u003C&quot;"></p>', $latte->renderToString('context4d'));
 
 Assert::same('<script type="text/html"><hr><x-script></x-script> " &quot; &lt;</script>', $latte->renderToString('context4a'));
 

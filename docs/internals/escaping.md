@@ -51,6 +51,28 @@ and `data-*` in `NAttrNode`. The sandbox pass places the check through variants 
 nodes; `Escaper::encodesJson()` names the contexts of `escape()` that encode to JSON and
 must change with them. Code printed by `%escape` gets no check.
 
+## Characters written as codes in JS and CSS
+
+A value in JS or CSS has two readers: first the one that looks for the end of the code (the
+HTML parser, or JavaScript looking for the end of a string), then the one that decodes the
+literal. A character that means something to the first one is therefore written as a code
+(`\u003C`, in CSS `\3C `), which only the second one understands, so the value stays the same.
+
+| Character | Where it would do harm |
+|---|---|
+| `<` `>` | `</script>`, `<!--` followed by `<script>`, any tag inside `<svg>`, `]]>` in CDATA |
+| `&` | an entity inside `<svg>`, where `&quot;` would end the string |
+| `'` `` ` `` `$` | safeguard: a print the author put into quotes or into a template literal |
+| `*/` | safeguard: a print in a comment |
+
+The first two rows are needed for correctness: inside `<svg>` and `<math>` the browser reads
+the content of `<script>` and `<style>` as markup. Writing codes is right there, in an HTML
+`<script>` and in CDATA alike, so a value needs neither a second pass nor to know where it
+is. The safeguards only soften a mistake, quotes around a print stay forbidden: in
+`"a {$x} b"` the first quote of the literal ends the string, and a print in a regular
+expression is not covered either. CSS writes `<` and `&` as codes, other characters stay
+behind a backslash.
+
 ## XML shares the HTML states but not their names
 
 The XML escaper runs the same state machine as HTML (`$state` is `HtmlText`,
