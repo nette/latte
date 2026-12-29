@@ -74,15 +74,21 @@ final class SandboxExtension extends Latte\Extension
 		if (!$policy) {
 			return false;
 		} elseif (method_exists($policy, 'getCacheSignature')) {
-			return [$policy::class, $policy->getCacheSignature()];
+			$signature = $policy->getCacheSignature();
+		} else {
+			$signature = null;
+			trigger_error(
+				$policy::class
+				. ' should implement getCacheSignature(), otherwise its instances with different rules share compiled templates.',
+				E_USER_DEPRECATED,
+			);
 		}
 
-		trigger_error(
-			$policy::class
-			. ' should implement getCacheSignature(), otherwise its instances with different rules share compiled templates.',
-			E_USER_DEPRECATED,
-		);
-		return $policy::class;
+		return [
+			$policy::class,
+			$signature,
+			array_map(RuntimeChecker::getFilteredType(...), $engine->getFilters()), // the types decide which checks are compiled
+		];
 	}
 
 
@@ -228,6 +234,15 @@ final class SandboxExtension extends Latte\Extension
 				);
 			}
 
+			return !isset($this->filters[$name]) || RuntimeChecker::readsFilteredValue($this->filters[$name])
+				? new Nodes\FilterNode($node)
+				: $node;
+
+		} elseif (($node instanceof Php\ArgumentNode || $node instanceof Php\ArrayItemNode) && $node->unpack) {
+			$node->value = new Expression\AuxiliaryNode(
+				fn(PrintContext $context, Node $expr) => '$this->global->sandbox->iterable(' . $expr->print($context) . ')',
+				[$node->value],
+			);
 			return $node;
 
 		} elseif ($node instanceof Expression\BinaryOpNode && $node->operator === '|>') {

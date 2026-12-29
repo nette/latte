@@ -50,13 +50,19 @@ class FilterNode extends Node
 				$nullsafe = true;
 			}
 
-			$chain = '($this->filters->' . $context->objectProperty($filter->name) . ')('
-				. $chain
-				. ($filter->args ? ', ' . $context->implode($filter->args) : '')
-				. ')';
+			$chain = $filter->printCall($context, $chain);
 		}
 
 		return $nullsafe ? "(($tmp = $expr) === null ? null : $chain)" : $chain;
+	}
+
+
+	protected function printCall(PrintContext $context, string $value): string
+	{
+		return '($this->filters->' . $context->objectProperty($this->name) . ')('
+			. $value
+			. ($this->args ? ', ' . $context->implode($this->args) : '')
+			. ')';
 	}
 
 

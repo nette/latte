@@ -339,7 +339,7 @@ test('n:attr follows the content types of attributes registered by extensions', 
 
 
 test('the check applies to the printed value, not to the input of filters', function () {
-	$latte = createSandbox();
+	$latte = createSandbox(createPolicy()->allowMethods(Traversable::class, ['getIterator', 'count']));
 	Assert::same('<script>2</script>', $latte->renderToString('<script>{$v|length}</script>', ['v' => new Collection]));
 	Assert::same('<script>1</script>', $latte->renderToString('<script>{$v|first}</script>', ['v' => new Collection]));
 

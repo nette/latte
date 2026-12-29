@@ -18,9 +18,8 @@ other pass), that traverses the AST in the **`leave`** phase and:
   the placeholders to the closure it returns) — so method/property access is enforced at
   render time, not compile time;
 - rewrites the pipe `$a |> $b`, which calls any callable, to a runtime `pipe()`;
-- refuses `(array)` of an object at runtime and checks every public property of a
-  non-Traversable object iterated by `{foreach}` (`castToArray`/`iterable`; a foreach
-  by reference uses `iterableByRef`, which keeps the reference);
+- refuses `(array)` of an object at runtime (`castToArray`);
+- checks what `{foreach}` and `...` iterate (`iterable`, see Iterating and counting);
 - turns a property name in `by`/`byKey` of `|sort` and `|group`, which would be read inside
   the filter, unseen, into a closure that reads the property through `prop()`
   (`filterArgs()`). `RuntimeChecker::FilterPropertyParams` is the one place that knows
@@ -121,10 +120,36 @@ being parsed (`toValue(constants: true)`), the sandbox pass comes too late for t
 
 Tags, filters, functions and constants are checked at compile time, so the template cache must
 tell policies apart: `SandboxExtension::getCacheKey()` uses the duck-typed
-`getCacheSignature()` and triggers a deprecation for a policy without it.
+`getCacheSignature()` and triggers a deprecation for a policy without it. The key also holds
+the types of the filtered values, because they decide whether `filterValue()` is printed.
 
 Tags are gated separately (`isTagAllowed` in the parser), and the runtime checker is
 exposed as the `sandbox` provider at `beforeRender`.
+
+## Iterating and counting
+
+An object is iterated only when the policy allows its `getIterator()`, or `current()` of an
+`Iterator`, which has no such method, and counted only when it allows `count()`. Otherwise
+`{foreach $row}` would reveal what `$row->password` refuses. Unlike the conversion to string,
+this can be guarded completely, because PHP iterates objects only by:
+
+- `foreach`, in a template only `ForeachNode` (by reference through `iterableByRef()`, which
+  keeps the reference);
+- `...`, always an `ArgumentNode` or `ArrayItemNode` with `unpack`;
+- `yield from`, which a template cannot write;
+- a function, filter or method, recognized like a callback by the type of the parameter:
+  `iterable`, `Traversable`, `Iterator`, `IteratorAggregate` or `Countable`
+  (`RuntimeChecker::checkReading()`). When the type offers both counting and iterating, as
+  in `|length`, counting is enough.
+
+The filtered value is not among the arguments, so `Nodes\FilterNode` passes it through
+`filterValue()`. **A new filter or function that iterates its parameter must have one of
+those types**, `mixed` would open the hole again; so would a new tag that iterates a value
+without `iterable()`.
+
+A `Generator` passes, it has nothing but the items, and so does `AuxiliaryIterator`, the
+result of a filter whose source has been checked. `stdClass` is iterated like an array and
+needs all its public properties allowed. Other objects cannot be iterated at all.
 
 ## The known gap: implicit `__toString` coercion
 
@@ -144,11 +169,9 @@ blanket-wrapping coerced operands.
 Like `__toString`, these are outside the policy by design and documented in the manual;
 the protection is what the host passes to the template and what its policy allows:
 
-- **Methods PHP calls on its own** run without asking the policy: `getIterator`/`Iterator`
-  methods (`{foreach}` over a `Traversable`, which `iterable()` lets through) and
-  `Countable::count` (`|length`). Covered are `__get`/`__set`, through the property check of
-  the accessed name, the `ArrayAccess` methods and `__clone` (`clone` of an object without it
-  runs no code and is allowed).
+- **An object in a parameter without the type `iterable`, `Traversable` or `Countable` may be
+  iterated or counted** by the function, filter or method of the host, the same as with
+  callbacks below. A parameter of the type of a particular class is not checked either.
 - **A callback in a parameter without the type `callable` is not checked.** It cannot be told
   from data, so a function, filter or method of the host that takes it that way (no type,
   `mixed`, inside an array) calls whatever the template names. The host adds the type or
