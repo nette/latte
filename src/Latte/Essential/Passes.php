@@ -79,7 +79,7 @@ final class Passes
 		}
 		(new NodeTraverser)->traverse($node, function (Node $node) {
 			if ($node instanceof ElementNode && $node->is('script')
-				&& HtmlHelpers::classifyScriptType((string) $node->getAttribute('type')) === ContentType::JavaScript
+				&& (!is_string($type = $node->getAttribute('type')) || HtmlHelpers::classifyScriptType($type) === ContentType::JavaScript)
 			) {
 				$prev = null;
 				foreach ($node->content ?? [] as $child) {

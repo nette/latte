@@ -113,9 +113,9 @@ final class Escaper
 			$this->state = self::HtmlRawText;
 			if ($el->is('script')) {
 				$type = $el->getAttribute('type');
-				$this->subType = $type === true || $type === null
-					? self::JavaScript
-					: HtmlHelpers::classifyScriptType($type);
+				$this->subType = is_string($type)
+					? HtmlHelpers::classifyScriptType($type)
+					: self::JavaScript; // missing or dynamic type attribute
 			} elseif ($el->is('style')) {
 				$this->subType = self::Css;
 			}
