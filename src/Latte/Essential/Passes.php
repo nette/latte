@@ -14,8 +14,8 @@ use Latte\Compiler\Nodes\Html\{AttributeNode, ElementNode, ExpressionAttributeNo
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\Compiler\Nodes\Php\Expression\VariableNode;
 use Latte\Essential\Nodes\NAttrNode;
-use Latte\Runtime\HtmlHelpers;
-use function is_string;
+use Latte\Runtime\{FunctionExecutor, HtmlHelpers};
+use function count, is_string;
 use const PHP_VERSION_ID;
 
 
@@ -41,9 +41,19 @@ final readonly class Passes
 				&& $node->name instanceof Php\NameNode
 				&& isset($functions[$node->name->name])
 			) {
-				if ($node->isPartialApplication() && PHP_VERSION_ID < 80600) {
+				$name = $node->name->name;
+				if (
+					count($node->args) === 1
+					&& $node->args[0] instanceof Php\VariadicPlaceholderNode
+					&& !FunctionExecutor::isTemplateAware($functions[$name])
+				) {
+					return new Expression\AuxiliaryNode( // the function itself, a wrapper would lose references
+						fn(PrintContext $context) => '($this->global->fn->getAll()[' . $context->encodeString($name) . '])(...)',
+					);
+
+				} elseif ($node->isPartialApplication() && PHP_VERSION_ID < 80600) {
 					throw new CompileException(
-						"Partial application of custom function '{$node->name->name}' requires PHP 8.6.",
+						"Partial application of custom function '$name' requires PHP 8.6.",
 						$node->position,
 					);
 				}

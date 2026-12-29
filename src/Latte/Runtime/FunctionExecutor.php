@@ -72,7 +72,7 @@ class FunctionExecutor
 	 */
 	public static function isTemplateAware(callable $callback): bool
 	{
-		$params = Helpers::toReflection($callback)->getParameters();
+		$params = (new \ReflectionFunction($callback(...)))->getParameters();
 		return $params && (string) $params[0]->getType() === Template::class;
 	}
 }
