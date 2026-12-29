@@ -17,8 +17,8 @@ class Engine
 {
 	use Strict;
 
-	public const VERSION = '2.11.7';
-	public const VERSION_ID = 21107;
+	public const VERSION = '2.11.8';
+	public const VERSION_ID = 21108;
 
 	/** Content types */
 	public const
