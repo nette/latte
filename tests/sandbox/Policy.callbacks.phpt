@@ -266,7 +266,7 @@ test('object accepted by another type of the parameter is passed as it is', func
 	Assert::same('2', render(
 		'{=size(object())}',
 		function ($latte, $policy) use ($size) {
-			$policy->allowFunctions(['size', 'object']);
+			$policy->allowFunctions(['size', 'object'])->allowMethods(ArrayObject::class, ['count']);
 			$latte->addFunction('size', $size);
 			$latte->addFunction('object', fn() => new class ([1, 2]) extends ArrayObject {
 				public function __toString(): string

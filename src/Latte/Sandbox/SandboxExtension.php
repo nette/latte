@@ -71,11 +71,13 @@ final class SandboxExtension extends Latte\Extension
 	public function getCacheKey(Engine $engine): mixed
 	{
 		$policy = $engine->getPolicy(effective: true);
-		return match (true) {
-			!$policy => false,
-			method_exists($policy, 'getCacheSignature') => [$policy::class, $policy->getCacheSignature()],
-			default => $policy::class,
-		};
+		return $policy
+			? [
+				$policy::class,
+				method_exists($policy, 'getCacheSignature') ? $policy->getCacheSignature() : null,
+				array_map([RuntimeChecker::class, 'getFilteredType'], $engine->getFilters()), // the types decide which checks are compiled
+			]
+			: false;
 	}
 
 
@@ -215,6 +217,15 @@ final class SandboxExtension extends Latte\Extension
 				);
 			}
 
+			return !isset($this->filters[$name]) || RuntimeChecker::readsFilteredValue($this->filters[$name])
+				? new Nodes\FilterNode($node)
+				: $node;
+
+		} elseif (($node instanceof Php\ArgumentNode || $node instanceof Php\ArrayItemNode) && $node->unpack) {
+			$node->value = new Expression\AuxiliaryNode(
+				fn(PrintContext $context, Node $expr) => '$this->global->sandbox->iterable(' . $expr->print($context) . ')',
+				[$node->value],
+			);
 			return $node;
 
 		} elseif ($node instanceof Expression\BinaryOpNode && $node->operator === '|>') {

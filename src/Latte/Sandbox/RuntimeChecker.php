@@ -8,7 +8,7 @@
 namespace Latte\Sandbox;
 
 use Latte;
-use Latte\Runtime\{FilterExecutor, FunctionExecutor, Template};
+use Latte\Runtime\{FilterExecutor, FilterInfo, FunctionExecutor, Template};
 use Nette;
 use function array_key_exists, count, is_array, is_int, is_object, is_string;
 use const PHP_VERSION_ID;
@@ -89,20 +89,21 @@ final class RuntimeChecker
 
 
 	/**
-	 * Returns the callable as a Closure after verifying it is allowed by the policy. When it takes a callback itself,
-	 * the closure verifies its arguments.
+	 * Returns the callable as a Closure after verifying it is allowed by the policy. When it takes a callback itself
+	 * or reads objects, the closure verifies its arguments.
 	 */
 	public function closure(mixed $callable, ?Template $template = null): \Closure
 	{
 		$callable = $this->resolveCallable($callable, $template);
-		return array_filter(self::getParameters($callable), [self::class, 'acceptsCallback'])
+		return array_filter(self::getParameters($callable), fn($param) => self::acceptsCallback($param) || self::readsObject($param))
 			? fn(mixed ...$args): mixed => $callable(...$this->args($callable, $args))
 			: \Closure::fromCallable($callable);
 	}
 
 
 	/**
-	 * Validates arguments for parameters that accept a callback and returns all the arguments. The others are data.
+	 * Validates arguments for parameters that accept a callback or whose type says that the function iterates or counts
+	 * the object, and returns all the arguments. The others are data.
 	 * @param  mixed[]  $args
 	 * @param  int  $skip  number of leading parameters that are not in the arguments
 	 * @return mixed[]
@@ -115,7 +116,13 @@ final class RuntimeChecker
 		$names = array_column($params, null, 'name');
 		foreach ($args as $key => $arg) {
 			$param = (is_int($key) ? $params[$key + $skip] ?? null : $names[$key] ?? null) ?? $rest;
-			if (!$param || $arg === null || !self::acceptsCallback($param)) {
+			if (!$param || $arg === null) {
+				continue;
+			} elseif (is_object($arg)) {
+				$this->checkReading($param, $arg);
+			}
+
+			if (!self::acceptsCallback($param)) {
 				continue;
 			} elseif ($arg instanceof \Stringable && !is_callable($arg) && !self::acceptsObject($param, $arg)) {
 				$args[$key] = $arg = (string) $arg; // PHP would convert it after the check
@@ -168,6 +175,22 @@ final class RuntimeChecker
 		[$callback, $infoAware] = $filters->prepareFilter($filter);
 		self::checkFilter($filter, $callback);
 		return $this->args($callback, $args, $infoAware ? 2 : 1);
+	}
+
+
+	/**
+	 * Validates that the filter may iterate or count the filtered value and returns it.
+	 */
+	public function filterValue(FilterExecutor $filters, string $filter, mixed $value): mixed
+	{
+		$param = is_object($value)
+			? self::getFilteredParameter($filters->prepareFilter($filter)[0])
+			: null;
+		if ($param) {
+			$this->checkReading($param, $value);
+		}
+
+		return $value;
 	}
 
 
@@ -337,14 +360,25 @@ final class RuntimeChecker
 
 
 	/**
-	 * Validates that iterating the value is allowed by the policy and returns it. Iterating a plain object reads its properties.
+	 * Validates that iterating the value is allowed by the policy and returns it.
 	 */
 	public function iterable(mixed $value): mixed
 	{
-		if (is_object($value) && !$value instanceof \Traversable) {
+		if ($value instanceof \Traversable) {
+			if (
+				!$value instanceof \Generator // has nothing but the items
+				&& !$value instanceof Latte\Essential\AuxiliaryIterator // result of a filter, whose source has been checked
+			) {
+				$this->method($value, $value instanceof \Iterator ? 'current' : 'getIterator');
+			}
+
+		} elseif ($value instanceof \stdClass) { // is iterated like an array
 			foreach (array_keys(get_object_vars($value)) as $property) {
 				$this->prop($value, $property);
 			}
+
+		} elseif (is_object($value)) {
+			throw new Latte\SecurityViolationException('Iterating a ' . $value::class . ' object is not allowed.');
 		}
 
 		return $value;
@@ -366,13 +400,29 @@ final class RuntimeChecker
 	 */
 	public static function checkFilter(string $name, callable $filter, ?Latte\Compiler\Position $position = null): void
 	{
-		$param = self::getParameters($filter)[FilterExecutor::isInfoAware($filter) ? 1 : 0] ?? null;
+		$param = self::getFilteredParameter($filter);
 		if ($param && self::acceptsCallback($param)) {
 			throw new Latte\SecurityViolationException(
 				"Filter |$name calls the filtered value, which is not allowed in the sandbox.",
 				$position,
 			);
 		}
+	}
+
+
+	/**
+	 * Does the filter iterate or count the filtered value, if it is an object?
+	 */
+	public static function readsFilteredValue(callable $filter): bool
+	{
+		$param = self::getFilteredParameter($filter);
+		return $param && self::readsObject($param);
+	}
+
+
+	public static function getFilteredType(callable $filter): string
+	{
+		return (string) self::getFilteredParameter($filter)?->getType();
 	}
 
 
@@ -411,6 +461,14 @@ final class RuntimeChecker
 	}
 
 
+	private static function getFilteredParameter(callable $filter): ?\ReflectionParameter
+	{
+		$params = self::getParameters($filter);
+		$infoAware = $params && (string) $params[0]->getType() === FilterInfo::class;
+		return $params[$infoAware ? 1 : 0] ?? null;
+	}
+
+
 	/**
 	 * Does the type of the parameter contain callable?
 	 */
@@ -444,6 +502,55 @@ final class RuntimeChecker
 			},
 			default => false,
 		};
+	}
+
+
+	/**
+	 * Does the type of the parameter say that the function iterates or counts the object?
+	 */
+	private static function readsObject(\ReflectionParameter $param): bool
+	{
+		return (bool) preg_match('~\b(iterable|Traversable|Iterator|IteratorAggregate|Countable)\b~i', (string) $param->getType());
+	}
+
+
+	private function checkReading(\ReflectionParameter $param, object $object): void
+	{
+		if ($object instanceof Latte\Essential\AuxiliaryIterator) { // result of a filter, whose source has been checked
+			return;
+		}
+
+		foreach (self::getReadInterfaces($param->getType(), $object) as $interface) {
+			if ($interface === \Countable::class) {
+				$this->method($object, 'count');
+			} else {
+				$this->iterable($object);
+			}
+		}
+	}
+
+
+	/**
+	 * Returns the interfaces the function will use to read the object.
+	 * @return list<class-string>
+	 */
+	private static function getReadInterfaces(?\ReflectionType $type, object $object): array
+	{
+		if ($type instanceof \ReflectionNamedType) {
+			return match (strtolower($type->getName())) {
+				'countable' => $object instanceof \Countable ? [\Countable::class] : [],
+				'iterable', 'traversable', 'iterator', 'iteratoraggregate' => $object instanceof \Traversable ? [\Traversable::class] : [],
+				default => [],
+			};
+		}
+
+		$alternatives = $type instanceof \ReflectionUnionType;
+		$res = $alternatives || $type instanceof \ReflectionIntersectionType
+			? array_map(fn($item) => self::getReadInterfaces($item, $object), $type->getTypes())
+			: [];
+		return $alternatives && in_array([\Countable::class], $res, true)
+			? [\Countable::class] // like |length, which iterates only what cannot be counted
+			: array_merge(...$res);
 	}
 
 

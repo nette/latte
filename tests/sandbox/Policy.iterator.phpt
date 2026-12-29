@@ -20,7 +20,7 @@ class SecretIterator extends ArrayIterator
 
 
 $latte = createLatte();
-$latte->setPolicy(SecurityPolicy::createSafePolicy());
+$latte->setPolicy(SecurityPolicy::createSafePolicy()->allowMethods(SecretIterator::class, ['current']));
 $latte->setSandboxMode();
 
 Assert::same(

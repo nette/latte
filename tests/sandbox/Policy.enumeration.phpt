@@ -36,21 +36,33 @@ test('an object cannot be cast to array', function () use ($latte) {
 });
 
 
-test('iterating a plain object reads its properties', function () use ($latte, $policy) {
-	Assert::exception(
-		fn() => $latte->renderToString('{foreach $obj as $v}{$v}{/foreach}', ['obj' => new Record]),
-		Latte\SecurityViolationException::class,
-		"Access to 'secret' property on a Record object is not allowed.",
-	);
-	Assert::exception(
-		fn() => $latte->renderToString('{foreach $obj as &$v}{$v}{/foreach}', ['obj' => new Record]),
-		Latte\SecurityViolationException::class,
-		"Access to 'secret' property on a Record object is not allowed.",
-	);
+test('an object that is not Traversable cannot be iterated', function () use ($latte, $policy) {
+	$policy->allowProperties(Record::class, $policy::All);
+	foreach (['{foreach $obj as $v}{$v}{/foreach}', '{foreach $obj as &$v}{$v}{/foreach}'] as $template) {
+		Assert::exception(
+			fn() => $latte->renderToString($template, ['obj' => new Record]),
+			Latte\SecurityViolationException::class,
+			'Iterating a Record object is not allowed.',
+		);
+	}
+});
+
+
+test('iterating stdClass reads its properties', function () use ($latte, $policy) {
+	$obj = (object) ['a' => 1, 'b' => 2];
+	$policy->allowProperties(stdClass::class, ['a']);
+	foreach (['{foreach $obj as $v}{$v}{/foreach}', '{foreach $obj as &$v}{$v}{/foreach}'] as $template) {
+		Assert::exception(
+			fn() => $latte->renderToString($template, ['obj' => $obj]),
+			Latte\SecurityViolationException::class,
+			"Access to 'b' property on a stdClass object is not allowed.",
+		);
+	}
 
 	$policy->allowProperties(stdClass::class, $policy::All);
-	Assert::same('12', $latte->renderToString('{foreach $obj as $v}{$v}{/foreach}', ['obj' => (object) ['a' => 1, 'b' => 2]]));
-	Assert::same('12', $latte->renderToString('{foreach $obj as $v}{$v}{/foreach}', ['obj' => new ArrayIterator([1, 2])]));
+	$policy->allowProperties(Latte\Essential\CachingIterator::class, $policy::All);
+	Assert::same('12', $latte->renderToString('{foreach $obj as $v}{$v}{/foreach}', ['obj' => $obj]));
+	Assert::same('a1b2', $latte->renderToString('{foreach $obj as $k => $v}{$k}{$iterator->counter}{/foreach}', ['obj' => $obj]));
 });
 
 
