@@ -22,6 +22,9 @@ class JumpNode extends StatementNode
 	public string $type;
 	public ExpressionNode $condition;
 
+	/** number of {foreach} in whose {else} the tag is */
+	private int $elseDepth = 0;
+
 
 	public static function create(Tag $tag): static
 	{
@@ -30,16 +33,20 @@ class JumpNode extends StatementNode
 			? $tag::OutputRemoveIndentation
 			: $tag::OutputNone;
 
-		for (
-			$parent = $tag->parent;
-			$parent?->node instanceof IfNode || $parent?->node instanceof IfContentNode;
-			$parent = $parent->parent
-		);
+		$node = new static;
+		for ($parent = $tag->parent; $parent; $parent = $parent->parent) {
+			if ($parent->node instanceof ForeachNode && isset($parent->node->content)) { // {else} is not a part of the loop
+				$node->elseDepth++;
+			} elseif (!$parent->node instanceof IfNode && !$parent->node instanceof IfContentNode) {
+				break;
+			}
+		}
+
 		$pnode = $parent?->node;
 		if (!match ($tag->name) {
 			'breakIf', 'continueIf' => $pnode instanceof ForNode || $pnode instanceof ForeachNode || $pnode instanceof WhileNode,
 			'skipIf' => $pnode instanceof ForeachNode,
-			'exitIf' => !$pnode || $pnode instanceof BlockNode || $pnode instanceof DefineNode,
+			'exitIf' => !$node->elseDepth && (!$pnode || $pnode instanceof BlockNode || $pnode instanceof DefineNode),
 		}) {
 			throw new CompileException("Tag {{$tag->name}} is unexpected here.", $tag->position);
 		}
@@ -53,7 +60,6 @@ class JumpNode extends StatementNode
 			$el = $el->parent;
 		}
 
-		$node = new static;
 		$node->type = $tag->name;
 		$node->condition = $tag->parser->parseExpression();
 		return $node;
@@ -62,17 +68,17 @@ class JumpNode extends StatementNode
 
 	public function print(PrintContext $context): string
 	{
-		return $context->format(
-			"if (%node) %line %raw\n",
-			$this->condition,
-			$this->position,
-			match ($this->type) {
-				'breakIf' => 'break;',
-				'continueIf' => 'continue;',
-				'skipIf' => '{ $ʟ_it->skipRound(); continue; }',
-				'exitIf' => 'return;',
-			},
-		);
+		$jump = match ($this->type) {
+			'breakIf' => 'break;',
+			'continueIf' => 'continue;',
+			'skipIf' => '{ $ʟ_it->skipRound(); continue; }',
+			'exitIf' => 'return;',
+		};
+		if ($this->elseDepth) {
+			$jump = '{ ' . str_repeat('$iterator = $ʟ_it = $ʟ_it->getParent(); ', $this->elseDepth) . $jump . ' }';
+		}
+
+		return $context->format("if (%node) %line %raw\n", $this->condition, $this->position, $jump);
 	}
 
 

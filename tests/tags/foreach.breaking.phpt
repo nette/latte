@@ -24,6 +24,12 @@ Assert::exception(
 );
 
 Assert::exception(
+	fn() => $latte->compile('{foreach $a as $b}{else}{if $a}{continueIf true}{/if}{/foreach}'),
+	Latte\CompileException::class,
+	'Tag {continueIf} is unexpected here (on line 1 at column 32)',
+);
+
+Assert::exception(
 	fn() => $latte->compile('{breakIf}'),
 	Latte\CompileException::class,
 	'Missing arguments in {breakIf} (on line 1 at column 1)',
@@ -177,4 +183,31 @@ Assert::match(
 
 		XX,
 	$latte->renderToString($template),
+);
+
+
+// {else} is not a part of the loop, so the tags concern the loop around it
+$items = '{foreach [] as $item}{else}';
+Assert::same(
+	'1<p>x</p>2<p></p>3<p>x</p>',
+	$latte->renderToString('{foreach [1, 2, 3] as $i}{$iterator->counter}<p>' . $items . '{continueIf $i === 2}{/foreach}x</p>{/foreach}'),
+);
+
+Assert::same(
+	'1<p>x</p>2<p></p>2<p>x</p>',
+	$latte->renderToString('{foreach [1, 2, 3] as $i}{$iterator->counter}<p>' . $items . '{skipIf $i === 2}{/foreach}x</p>{/foreach}'),
+);
+
+Assert::same(
+	'1<p>x</p>2<p></p>[1]1<p>x</p>2<p></p>[2]',
+	$latte->renderToString(
+		'{foreach [1, 2] as $j}{foreach [1, 2, 3] as $i}{$iterator->counter}<p>'
+		. $items
+		. '{breakIf $i === 2}{/foreach}x</p>{/foreach}[{$iterator->counter}]{/foreach}',
+	),
+);
+
+Assert::same(
+	'0x12x',
+	$latte->renderToString('{for $i = 0; $i < 3; $i++}{$i}' . $items . $items . '{if true}{continueIf $i === 1}{/if}{/foreach}{/foreach}x{/for}'),
 );
