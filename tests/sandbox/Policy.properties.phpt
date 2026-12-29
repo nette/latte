@@ -52,3 +52,6 @@ Assert::equal(
 	],
 	$policy->log,
 );
+
+
+Assert::same('1', $latte->renderToString('{=$obj instanceof $obj->bar}', ['obj' => (object) ['bar' => stdClass::class]]));

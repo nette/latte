@@ -10,6 +10,13 @@ $test = <<<'XX'
 	new ('a' . 'b'),
 	$x instanceof ('a' . 'b'),
 	$x instanceof ($y++),
+	new ('a'),
+	new (a()),
+	new ($a->b()),
+	new $a->b,
+	$x instanceof ('a'),
+	$x instanceof (A::B),
+	$x instanceof $a['b'],
 	XX;
 
 $node = parseCode($test);
@@ -23,4 +30,11 @@ Assert::same(
 __halt_compiler();
 new ('a' . 'b'),
 $x instanceof ('a' . 'b'),
-$x instanceof ($y++)
+$x instanceof ($y++),
+new ('a'),
+new (a()),
+new ($a->b()),
+new ($a->b),
+$x instanceof ('a'),
+$x instanceof (A::B),
+$x instanceof ($a['b'])

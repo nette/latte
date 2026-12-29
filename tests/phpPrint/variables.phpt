@@ -72,5 +72,5 @@ $a->b()[$c],
 $a::$b()[$c],
 (new A)->b,
 (new A)->b(),
-(new $a->b)->c,
+(new ($a->b))->c,
 (new A)->foo()
