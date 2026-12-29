@@ -80,8 +80,19 @@ test('name of a class and static method is passed to the sandbox as a string', f
 
 test('filter, argument and type', function () {
 	assertInvalidName('upper.system', '{=id|upper.system}');
-	assertInvalidName('a: system(id), b', '{_hello, "a: system(id), b" => 2}');
 	assertInvalidName('int.system', '{=(fn(int.system $x) => 1)|upper}');
+});
+
+
+test('name of an argument is passed to the sandbox as a string', function () {
+	$latte = createLatte();
+	$latte->addExtension(new Latte\Essential\TranslatorExtension(fn(...$args) => ''));
+	$template = '{_hello, "a: system(id), b" => 2}';
+	Assert::exception(fn() => $latte->compile($template), Latte\CompileException::class, "Invalid name 'a: system(id), b'%A?%");
+
+	$latte->setPolicy(new PolicyLogger);
+	$latte->setSandboxMode();
+	Assert::contains("'translate', ['a: system(id), b' => 2])", $latte->compile($template));
 });
 
 

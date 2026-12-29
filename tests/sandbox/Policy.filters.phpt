@@ -20,7 +20,7 @@ $latte->setCacheDirectory(getTempDir());
 $policy = new PolicyLogger;
 $latte->setPolicy($policy);
 $latte->setSandboxMode();
-$latte->addFilter('callable', fn() => '');
+$latte->addFilter('callable', fn($s, callable $cb) => '');
 
 $template = <<<'EOD'
 	{var $var = ("xxx"|upper|truncate:10)}

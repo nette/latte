@@ -8,6 +8,7 @@
 namespace Latte\Sandbox;
 
 use Latte;
+use Latte\Runtime\{FilterExecutor, FunctionExecutor, Template};
 use Nette;
 use function array_key_exists, count, is_array, is_int, is_object, is_string;
 use const PHP_VERSION_ID;
@@ -17,7 +18,7 @@ use const PHP_VERSION_ID;
 final class RuntimeChecker
 {
 	/** filter => [position => parameter] of parameters naming the property the filter reads */
-	public const FilterPropertyParams = [
+	private const FilterPropertyParams = [
 		'sort' => [1 => 'by', 2 => 'byKey'],
 		'group' => [0 => 'by'],
 	];
@@ -27,6 +28,8 @@ final class RuntimeChecker
 
 	public function __construct(
 		public Latte\Policy $policy,
+		/** @var array<string, callable>  names are in lowercase */
+		private array $functions = [],
 	) {
 		$this->held = new \stdClass;
 	}
@@ -34,9 +37,8 @@ final class RuntimeChecker
 
 	public function call(mixed $callable, array $args): mixed
 	{
-		self::checkCallable($callable);
-		self::args(...$args);
-		return $callable(...$args);
+		$callable = $this->resolveCallable($callable);
+		return $callable(...$this->args($callable, $args));
 	}
 
 
@@ -59,8 +61,7 @@ final class RuntimeChecker
 		}
 
 		$this->method($object, $method);
-		self::args(...$args);
-		return [$object, $method](...$args);
+		return [$object, $method](...$this->args([$object, $method], $args));
 	}
 
 
@@ -77,45 +78,86 @@ final class RuntimeChecker
 	}
 
 
-	public function closure(mixed $callable): \Closure
+	/**
+	 * Returns the callable as a Closure after verifying it is allowed by the policy. When it takes a callback itself,
+	 * the closure verifies its arguments.
+	 */
+	public function closure(mixed $callable, ?Template $template = null): \Closure
 	{
-		self::checkCallable($callable);
-		return \Closure::fromCallable($callable);
+		$callable = $this->resolveCallable($callable, $template);
+		return array_filter(self::getParameters($callable), [self::class, 'acceptsCallback'])
+			? fn(mixed ...$args): mixed => $callable(...$this->args($callable, $args))
+			: \Closure::fromCallable($callable);
 	}
 
 
-	public function args(...$args): array
+	/**
+	 * Validates arguments for parameters that accept a callback and returns all the arguments. The others are data.
+	 * @param  mixed[]  $args
+	 * @param  int  $skip  number of leading parameters that are not in the arguments
+	 * @return mixed[]
+	 */
+	public function args(mixed $callable, array $args, int $skip = 0): array
 	{
-		foreach ($args as $arg) {
-			if (
-				is_array($arg)
-				&& is_callable($arg, true, $text)
-				&& !$this->policy->isMethodAllowed(is_object($arg[0]) ? $arg[0]::class : $arg[0], $arg[1])
-			) {
-				throw new Latte\SecurityViolationException("Calling $text() is not allowed.");
+		$params = $args ? self::getParameters($callable) : [];
+		$last = end($params);
+		$rest = $last && $last->isVariadic() ? $last : null;
+		$names = array_column($params, null, 'name');
+		foreach ($args as $key => $arg) {
+			$param = (is_int($key) ? $params[$key + $skip] ?? null : $names[$key] ?? null) ?? $rest;
+			if (!$param || $arg === null || !self::acceptsCallback($param)) {
+				continue;
+			} elseif ($arg instanceof \Stringable && !is_callable($arg) && !self::acceptsObject($param, $arg)) {
+				$args[$key] = $arg = (string) $arg; // PHP would convert it after the check
+			}
+
+			if (!$param->getType() instanceof \ReflectionUnionType || is_callable($arg)) { // otherwise it is a value of another type
+				$args[$key] = $this->closure($arg);
 			}
 		}
 
+		return $args;
+	}
+
+
+	/** @return mixed[] */
+	public function collectArgs(mixed ...$args): array
+	{
 		return $args;
 	}
 
 
 	/**
-	 * Replaces the property name in arguments of the filter with a closure that reads the property allowed by the policy.
+	 * Same as args() for a function registered in the engine.
 	 * @param  mixed[]  $args
 	 * @return mixed[]
 	 */
-	public function filterArgs(string $filter, array $args): array
+	public function functionArgs(string $name, array $args): array
 	{
-		foreach (self::FilterPropertyParams[$filter] as $pos => $param) {
+		$function = $this->functions[strtolower($name)];
+		return $this->args($function, $args, FunctionExecutor::isTemplateAware($function) ? 1 : 0);
+	}
+
+
+	/**
+	 * Same as args() for a filter. A property name is replaced with a closure that reads the property allowed by the policy.
+	 * @param  mixed[]  $args
+	 * @return mixed[]
+	 */
+	public function filterArgs(FilterExecutor $filters, string $filter, array $args): array
+	{
+		foreach (self::FilterPropertyParams[$filter] ?? [] as $pos => $param) {
 			$key = array_key_exists($param, $args) ? $param : $pos;
 			$by = $args[$key] ?? null;
+			$by = $by instanceof \Stringable ? (string) $by : $by; // PHP would convert it after the check
 			if (is_string($by) || is_int($by)) {
 				$args[$key] = fn(mixed $item): mixed => is_array($item) ? $item[$by] : $this->prop($item, $by)->$by;
 			}
 		}
 
-		return $args;
+		[$callback, $infoAware] = $filters->prepareFilter($filter);
+		self::checkFilter($filter, $callback);
+		return $this->args($callback, $args, $infoAware ? 2 : 1);
 	}
 
 
@@ -306,6 +348,92 @@ final class RuntimeChecker
 	{
 		$this->iterable($value);
 		return $value;
+	}
+
+
+	/**
+	 * Refuses a filter that would call the filtered value, as no argument carries it.
+	 */
+	public static function checkFilter(string $name, callable $filter, ?Latte\Compiler\Position $position = null): void
+	{
+		$param = self::getParameters($filter)[FilterExecutor::isInfoAware($filter) ? 1 : 0] ?? null;
+		if ($param && self::acceptsCallback($param)) {
+			throw new Latte\SecurityViolationException(
+				"Filter |$name calls the filtered value, which is not allowed in the sandbox.",
+				$position,
+			);
+		}
+	}
+
+
+	/**
+	 * Verifies that the callable is allowed by the policy and returns what to call. A name of a function means
+	 * the same as in the template, so a registered one takes precedence.
+	 */
+	private function resolveCallable(mixed $callable, ?Template $template = null): mixed
+	{
+		$function = is_string($callable) ? $this->functions[strtolower(ltrim($callable, '\\'))] ?? null : null;
+		if (!$function) {
+			$this->checkCallable($callable);
+			return $callable;
+
+		} elseif (!$this->policy->isFunctionAllowed($callable)) {
+			throw new Latte\SecurityViolationException("Calling $callable() is not allowed.");
+		}
+
+		if (!FunctionExecutor::isTemplateAware($function)) {
+			return $function;
+		} elseif (!$template) {
+			throw new Latte\SecurityViolationException('Invalid callable.');
+		}
+		return fn(mixed ...$args): mixed => $function($template, ...$this->args($function, $args, 1));
+	}
+
+
+	/** @return list<\ReflectionParameter> */
+	private static function getParameters(mixed $callable): array
+	{
+		try {
+			return Latte\Helpers::toReflection($callable)->getParameters();
+		} catch (\ReflectionException) { // method handled by __call()
+			return [];
+		}
+	}
+
+
+	/**
+	 * Does the type of the parameter contain callable?
+	 */
+	private static function acceptsCallback(\ReflectionParameter $param): bool
+	{
+		$type = $param->getType();
+		foreach ($type instanceof \ReflectionUnionType ? $type->getTypes() : [$type] as $item) {
+			if ($item instanceof \ReflectionNamedType && $item->getName() === 'callable') {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+
+	private static function acceptsObject(\ReflectionParameter $param, object $object, ?\ReflectionType $type = null): bool
+	{
+		$type ??= $param->getType();
+		$class = $param->getDeclaringClass();
+		return match (true) {
+			$type instanceof \ReflectionUnionType
+				=> (bool) array_filter($type->getTypes(), fn($item) => self::acceptsObject($param, $object, $item)),
+			$type instanceof \ReflectionIntersectionType
+				=> !array_filter($type->getTypes(), fn($item) => !self::acceptsObject($param, $object, $item)),
+			$type instanceof \ReflectionNamedType => match (strtolower($type->getName())) {
+				'object' => true,
+				'self' => (bool) $class?->isInstance($object),
+				'parent' => $class?->getParentClass() && $class->getParentClass()->isInstance($object),
+				default => $object instanceof ($type->getName()),
+			},
+			default => false,
+		};
 	}
 
 

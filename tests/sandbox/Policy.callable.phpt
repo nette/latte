@@ -52,6 +52,7 @@ $policy->log = [];
 $latte->renderToString($template, ['obj' => new MyClass]);
 Assert::equal(
 	[
+		'functions' => ['trim'],
 		'methods' => [
 			['MyClass', 'foo'],
 			['MyClass', 'a'],

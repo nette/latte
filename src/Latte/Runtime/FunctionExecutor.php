@@ -55,12 +55,21 @@ class FunctionExecutor
 			throw new \LogicException("Function '$name' is not defined$hint");
 
 		} elseif (!isset($this->_aware[$name])) {
-			$params = Helpers::toReflection($callback)->getParameters();
-			$this->_aware[$name] = $params && (string) $params[0]->getType() === Template::class;
+			$this->_aware[$name] = self::isTemplateAware($callback);
 		}
 
 		return $this->$name = $this->_aware[$name]
 			? $callback
 			: fn($info, ...$args) => $callback(...$args);
+	}
+
+
+	/**
+	 * Does the function take the template as the first argument?
+	 */
+	public static function isTemplateAware(callable $callback): bool
+	{
+		$params = Helpers::toReflection($callback)->getParameters();
+		return $params && (string) $params[0]->getType() === Template::class;
 	}
 }

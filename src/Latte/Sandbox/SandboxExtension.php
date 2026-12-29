@@ -25,12 +25,20 @@ final class SandboxExtension extends Latte\Extension
 
 	private ?Latte\Policy $policy;
 
+	/** @var array<string, string>  lowercase name => name */
+	private array $customFunctions = [];
+
+	/** @var array<string, callable> */
+	private array $filters = [];
 	private bool $constantsWarned = false;
 
 
 	public function beforeCompile(Engine $engine): void
 	{
 		$this->policy = $engine->getPolicy(effective: true);
+		$names = array_keys($engine->getFunctions());
+		$this->customFunctions = array_combine(array_map('strtolower', $names), $names);
+		$this->filters = $engine->getFilters();
 		$this->constantsWarned = false;
 	}
 
@@ -55,7 +63,7 @@ final class SandboxExtension extends Latte\Extension
 	{
 		$engine = $template->getEngine();
 		if ($policy = $engine->getPolicy()) {
-			$engine->addProvider('sandbox', new RuntimeChecker($policy));
+			$engine->addProvider('sandbox', new RuntimeChecker($policy, array_change_key_case($engine->getFunctions())));
 		}
 	}
 
@@ -160,38 +168,42 @@ final class SandboxExtension extends Latte\Extension
 		) {
 			if (!$this->policy->isFunctionAllowed((string) $node->name)) {
 				throw new SecurityViolationException("Function $node->name() is not allowed.", $node->position);
+			}
 
-			} elseif ($node->args) {
-				$arg = new Expression\AuxiliaryNode(
-					fn(PrintContext $context, ...$args) => '$this->global->sandbox->args(' . $context->implode($args) . ')',
+			$custom = $this->customFunctions[strtolower($node->name->name)] ?? null;
+			$name = $custom ?? (string) $node->name;
+			if ($node->args) {
+				$node->args = $this->guardArguments(
 					$node->args,
+					fn(PrintContext $context) => ($custom ? 'functionArgs(' : 'args(') . $context->encodeString($name),
 				);
-				$node->args = [new Php\ArgumentNode($arg, unpack: true)];
 			}
 
 			return $node;
+
+		} elseif (
+			$node instanceof Expression\FunctionCallableNode
+			&& $node->name instanceof Php\NameNode
+			&& ($custom = $this->customFunctions[strtolower($node->name->name)] ?? null)
+		) {
+			return new Expression\AuxiliaryNode(
+				fn(PrintContext $context) => '$this->global->sandbox->closure(' . $context->encodeString($custom) . ', $this)',
+			);
 
 		} elseif ($node instanceof Php\FilterNode) {
 			$name = (string) $node->name;
 			if (!$this->policy->isFilterAllowed($name)) {
 				throw new SecurityViolationException("Filter |$name is not allowed.", $node->position);
 
-			} elseif ($node->args) {
-				$arg = new Expression\AuxiliaryNode(
-					fn(PrintContext $context, ...$args) => '$this->global->sandbox->args(' . $context->implode($args) . ')',
+			} elseif (isset($this->filters[$name])) {
+				RuntimeChecker::checkFilter($name, $this->filters[$name], $node->position);
+			}
+
+			if ($node->args || !isset($this->filters[$name])) { // a filter from a loader is known at runtime
+				$node->args = $this->guardArguments(
 					$node->args,
+					fn(PrintContext $context) => 'filterArgs($this->filters, ' . $context->encodeString($name),
 				);
-				if (isset(RuntimeChecker::FilterPropertyParams[$name])) {
-					$arg = new Expression\AuxiliaryNode(
-						fn(PrintContext $context, Node $args) => $context->format(
-							'$this->global->sandbox->filterArgs(%dump, %node)',
-							$name,
-							$args,
-						),
-						[$arg],
-					);
-				}
-				$node->args = [new Php\ArgumentNode($arg, unpack: true)];
 			}
 
 			return $node;
@@ -294,5 +306,26 @@ final class SandboxExtension extends Latte\Extension
 				E_USER_DEPRECATED,
 			);
 		}
+	}
+
+
+	/**
+	 * Routes the arguments through a method of the runtime checker, whose beginning is printed by $call.
+	 * @param  Php\ArgumentNode[]  $args
+	 * @param  \Closure(PrintContext): string  $call
+	 * @return Php\ArgumentNode[]
+	 */
+	private function guardArguments(array $args, \Closure $call): array
+	{
+		$guard = new Expression\AuxiliaryNode(
+			fn(PrintContext $context, Php\ArgumentNode ...$args) => '$this->global->sandbox->'
+				. $call($context) . ', '
+				. (array_filter($args, fn(Php\ArgumentNode $arg): bool => $arg->unpack) // PHP 8.0 cannot unpack string keys in an array
+					? '$this->global->sandbox->collectArgs(' . $context->implode($args) . ')'
+					: $context->argumentsAsArray($args))
+				. ')',
+			$args,
+		);
+		return [new Php\ArgumentNode($guard, unpack: true)];
 	}
 }
