@@ -11,6 +11,7 @@ namespace Latte;
 /**
  * Security policy for sandbox mode. Tags, filters and functions are checked at compile time, so an implementation
  * should also have method getCacheSignature(): mixed returning a value that identifies its rules.
+ * @method bool isConstantAllowed(?string $class, string $constant)  will be required, null means a global constant
  */
 interface Policy
 {

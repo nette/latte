@@ -71,7 +71,14 @@ check itself; a third-party tag that needs one registers its own pass when
 SPL would otherwise forward an unknown method called on `$iterator` to the inner
 iterator, past a policy that allows all methods of `CachingIterator`.
 
-Tags, filters and functions are checked at compile time, so the template cache must
+Constants go through the duck-typed `isConstantAllowed()`, with a `null` class for global
+ones: at compile time when both the class and the name are written in the template,
+otherwise at runtime (`constant()`). `Foo::class` and `__LINE__` reveal nothing and are not
+checked, enum cases are class constants. Under a policy without the method all constants
+stay readable and a deprecation is triggered. A tag must not evaluate a constant while it is
+being parsed (`toValue(constants: true)`), the sandbox pass comes too late for that.
+
+Tags, filters, functions and constants are checked at compile time, so the template cache must
 tell policies apart: `SandboxExtension::getCacheKey()` uses the duck-typed
 `getCacheSignature()` and triggers a deprecation for a policy without it.
 
@@ -115,8 +122,6 @@ the protection is what the host passes to the template and what its policy allow
   `|column` and the function `group()` read a property by its name. `createSafePolicy()`
   allows none of them; only `|sort` and the filter `|group` are guarded, through
   `filterArgs()`. Keep it that way when adding filters or functions to it.
-- **Constants are not checked.** A template reads any global or class constant, enum
-  cases included; the policy has no notion of them.
 
 ## Extension & pass ordering
 

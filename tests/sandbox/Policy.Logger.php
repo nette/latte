@@ -40,6 +40,13 @@ class PolicyLogger implements Latte\Policy
 	}
 
 
+	public function isConstantAllowed(?string $class, string $constant): bool
+	{
+		$this->log['constants'][] = [$class, $constant];
+		return true;
+	}
+
+
 	public function getCacheSignature(): mixed
 	{
 		return null;

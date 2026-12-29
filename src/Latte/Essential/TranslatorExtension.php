@@ -95,6 +95,6 @@ final class TranslatorExtension extends Latte\Extension
 
 	public static function toValue(ExpressionNode $args): mixed
 	{
-		return $args->hasValue(constants: true) ? $args->toValue(constants: true) : null;
+		return $args->hasValue() ? $args->toValue() : null;
 	}
 }
