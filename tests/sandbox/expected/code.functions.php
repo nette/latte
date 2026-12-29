@@ -22,7 +22,7 @@
 		echo "\n";
 		echo LR\Filters::escapeHtmlText($this->global->sandbox->call(func(...$this->global->sandbox->args($this->global->sandbox->prop($a, 'prop')->prop)), [func()])) /* line %d% */;
 		echo "\n";
-		echo LR\Filters::escapeHtmlText($this->global->sandbox->call(func()['x'], [])) /* line %d% */;
+		echo LR\Filters::escapeHtmlText($this->global->sandbox->call($this->global->sandbox->offset(func())['x'], [])) /* line %d% */;
 		echo '
 -';
 %A%

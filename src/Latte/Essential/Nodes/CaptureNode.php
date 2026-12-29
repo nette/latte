@@ -48,6 +48,13 @@ class CaptureNode extends StatementNode
 	public function print(PrintContext $context): string
 	{
 		$escaper = $context->getEscaper();
+		$value = $context->format('%modifyContent($ʟ_tmp)', $this->modifier);
+		$filtered = '';
+		if ($this->modifier->filters) { // arguments of filters are evaluated before the variable
+			$filtered = "\$ʟ_tmp = $value; ";
+			$value = '$ʟ_tmp';
+		}
+
 		return $context->format(
 			<<<'XX'
 				ob_start(fn() => '') %line;
@@ -56,7 +63,7 @@ class CaptureNode extends StatementNode
 				} finally {
 					$ʟ_tmp = %raw;
 				}
-				$ʟ_fi = new LR\FilterInfo(%dump); %node = %modifyContent($ʟ_tmp);
+				$ʟ_fi = new LR\FilterInfo(%dump); %raw%node = %raw;
 
 
 				XX,
@@ -66,8 +73,9 @@ class CaptureNode extends StatementNode
 				? 'ob_get_length() ? new LR\Html(ob_get_clean()) : ob_get_clean()'
 				: 'ob_get_clean()',
 			$escaper->export(),
+			$filtered,
 			$this->variable,
-			$this->modifier,
+			$value,
 		);
 	}
 

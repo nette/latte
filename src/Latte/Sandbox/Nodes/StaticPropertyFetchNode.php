@@ -23,11 +23,20 @@ class StaticPropertyFetchNode extends Expression\StaticPropertyFetchNode
 
 	public function print(PrintContext $context): string
 	{
+		return implode('', $this->printParts($context));
+	}
+
+
+	/**
+	 * Prints the checked class and the access to its property.
+	 * @return array{string, string}
+	 */
+	public function printParts(PrintContext $context): array
+	{
 		[$name, $member] = $this->printName($context, $this->name);
-		return '$this->global->sandbox->prop('
-			. $context->memberAsString($this->class) . ', '
-			. $name . ')'
-			. '::$'
-			. $member;
+		return [
+			'$this->global->sandbox->prop(' . $context->memberAsString($this->class) . ', ' . $name . ')',
+			'::$' . $member,
+		];
 	}
 }

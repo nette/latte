@@ -22,10 +22,13 @@ final class RuntimeChecker
 		'group' => [0 => 'by'],
 	];
 
+	private \stdClass $held;
+
 
 	public function __construct(
 		public Latte\Policy $policy,
 	) {
+		$this->held = new \stdClass;
 	}
 
 
@@ -143,6 +146,48 @@ final class RuntimeChecker
 		}
 
 		return $class;
+	}
+
+
+	/**
+	 * Validates that calling __clone() is allowed by the policy and returns the object. Cloning alone runs no code.
+	 */
+	public function cloneable(mixed $object): mixed
+	{
+		return is_object($object) && method_exists($object, '__clone')
+			? $this->method($object, '__clone')
+			: $object;
+	}
+
+
+	/**
+	 * Validates that accessing an element of the value, when it is an object, is allowed by the policy and returns the value.
+	 * The other arguments are only evaluated before the check.
+	 */
+	public function offset(mixed $value, bool $read = true, bool $write = false, mixed ...$evaluated): mixed
+	{
+		if ($read) {
+			$this->method($value, 'offsetGet');
+		}
+		if ($write) {
+			$this->method($value, 'offsetSet');
+		}
+		return $value;
+	}
+
+
+	/**
+	 * Same as offset() for writing to an element.
+	 */
+	public function &offsetRef(mixed &$value, bool $read, bool $write, mixed ...$evaluated): mixed
+	{
+		$this->offset($value, $read, $write);
+		if (is_object($value)) { // PHP writes to a copy of the element when nothing else holds the reference
+			$object = $value;
+			$this->held->value = &$object;
+			return $object;
+		}
+		return $value;
 	}
 
 

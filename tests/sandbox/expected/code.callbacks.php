@@ -9,7 +9,7 @@
 		echo "\n";
 		echo LR\Filters::escapeHtmlText($this->global->sandbox->call(['a', 'b'], [])) /* line %d% */;
 		echo "\n";
-		echo LR\Filters::escapeHtmlText($this->global->sandbox->call(['trim'][0], [])) /* line %d% */;
+		echo LR\Filters::escapeHtmlText($this->global->sandbox->call($this->global->sandbox->offset(['trim'])[0], [])) /* line %d% */;
 		echo '
 -';
 %A%
