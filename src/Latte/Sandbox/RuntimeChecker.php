@@ -128,6 +128,25 @@ final class RuntimeChecker
 
 
 	/**
+	 * Validates that reading the class constant is allowed by the policy and returns the object or class name.
+	 */
+	public function constant(mixed $class, string $constant): mixed
+	{
+		$name = is_object($class) ? $class::class : $class;
+		if (
+			is_string($name)
+			&& strcasecmp($constant, 'class') !== 0
+			&& method_exists($this->policy, 'isConstantAllowed')
+			&& !$this->policy->isConstantAllowed($name, $constant)
+		) {
+			throw new Latte\SecurityViolationException("Constant $name::$constant is not allowed.");
+		}
+
+		return $class;
+	}
+
+
+	/**
 	 * Casts the value to array, which is not allowed for an object, as it would reveal its non-public state.
 	 * @return mixed[]
 	 */

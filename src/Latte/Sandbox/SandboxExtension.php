@@ -8,12 +8,12 @@
 namespace Latte\Sandbox;
 
 use Latte;
-use Latte\Compiler\{Node, NodeTraverser, PrintContext};
+use Latte\Compiler\{Node, NodeTraverser, Position, PrintContext};
 use Latte\Compiler\Nodes\{Php, TemplateNode};
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\{Engine, SecurityViolationException};
 use Latte\Runtime\Template;
-use function is_string;
+use function in_array, is_string;
 
 
 /**
@@ -25,10 +25,13 @@ final class SandboxExtension extends Latte\Extension
 
 	private ?Latte\Policy $policy;
 
+	private bool $constantsWarned = false;
+
 
 	public function beforeCompile(Engine $engine): void
 	{
 		$this->policy = $engine->getPolicy(effective: true);
+		$this->constantsWarned = false;
 	}
 
 
@@ -138,6 +141,22 @@ final class SandboxExtension extends Latte\Extension
 				[$node->left, $node->right],
 			);
 
+		} elseif ($node instanceof Expression\ConstantFetchNode) {
+			if (!in_array(strtolower($node->name->name), ['true', 'false', 'null', '__line__'], true)) {
+				$this->checkConstant(null, (string) $node->name, $node->position);
+			}
+			return $node;
+
+		} elseif ($node instanceof Expression\ClassConstantFetchNode) {
+			if ($node->name instanceof Php\IdentifierNode && strcasecmp($node->name->name, 'class') === 0) {
+				return $node;
+			} elseif ($node->class instanceof Php\NameNode && $node->name instanceof Php\IdentifierNode) {
+				$this->checkConstant((string) $node->class, $node->name->name, $node->position);
+				return $node;
+			}
+			$this->warnConstants();
+			return new Nodes\ClassConstantFetchNode($node);
+
 		} elseif ($node instanceof Expression\CastNode && strtolower($node->type) === 'array') {
 			return new Expression\AuxiliaryNode(
 				fn(PrintContext $context, Node $expr) => '$this->global->sandbox->castToArray(' . $expr->print($context) . ')',
@@ -166,6 +185,31 @@ final class SandboxExtension extends Latte\Extension
 
 		} else {
 			return $node;
+		}
+	}
+
+
+	private function checkConstant(?string $class, string $name, ?Position $position): void
+	{
+		assert($this->policy !== null);
+		if (!method_exists($this->policy, 'isConstantAllowed')) {
+			$this->warnConstants();
+
+		} elseif (!$this->policy->isConstantAllowed($class, $name)) {
+			throw new SecurityViolationException('Constant ' . ($class === null ? '' : "$class::") . "$name is not allowed.", $position);
+		}
+	}
+
+
+	private function warnConstants(): void
+	{
+		assert($this->policy !== null);
+		if (!$this->constantsWarned && !method_exists($this->policy, 'isConstantAllowed')) {
+			$this->constantsWarned = true;
+			trigger_error(
+				$this->policy::class . ' should implement isConstantAllowed(), without it templates can read all constants.',
+				E_USER_DEPRECATED,
+			);
 		}
 	}
 }

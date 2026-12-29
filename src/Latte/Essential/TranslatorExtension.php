@@ -95,7 +95,7 @@ final class TranslatorExtension extends Latte\Extension
 	public static function toValue($args): mixed
 	{
 		try {
-			return NodeHelpers::toValue($args, constants: true);
+			return NodeHelpers::toValue($args);
 		} catch (\InvalidArgumentException) {
 			return null;
 		}

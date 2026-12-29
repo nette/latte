@@ -1,0 +1,33 @@
+<?php declare(strict_types=1);
+
+/**
+ * This file is part of the Latte (https://latte.nette.org)
+ * Copyright (c) 2008 David Grudl (https://davidgrudl.com)
+ */
+
+namespace Latte\Sandbox\Nodes;
+
+use Latte\Compiler\Nodes\Php\Expression;
+use Latte\Compiler\PrintContext;
+
+
+class ClassConstantFetchNode extends Expression\ClassConstantFetchNode
+{
+	use MemberAccess;
+
+	public function __construct(Expression\ClassConstantFetchNode $from)
+	{
+		parent::__construct($from->class, $from->name, $from->position);
+	}
+
+
+	public function print(PrintContext $context): string
+	{
+		[$name, $member] = $this->printName($context, $this->name);
+		return '$this->global->sandbox->constant('
+			. $context->memberAsString($this->class) . ', '
+			. $name . ')'
+			. '::'
+			. $member;
+	}
+}

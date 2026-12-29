@@ -38,4 +38,11 @@ class PolicyLogger implements Latte\Policy
 		$this->log['properties'][] = [$class, $property];
 		return true;
 	}
+
+
+	public function isConstantAllowed(?string $class, string $constant): bool
+	{
+		$this->log['constants'][] = [$class, $constant];
+		return true;
+	}
 }

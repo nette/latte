@@ -34,6 +34,9 @@ class SecurityPolicy implements Latte\Policy
 	/** @var string[][] */
 	private array $properties = [];
 
+	/** @var array<string, array<string, int>>  global constants have the key '' */
+	private array $constants = [];
+
 	/** @var array<string, array<string, bool>> */
 	private array $methodCache = [];
 
@@ -126,12 +129,29 @@ class SecurityPolicy implements Latte\Policy
 
 
 	/**
+	 * Adds constants of the given class (or its subclasses) to the allowlist, or global ones when the class is null.
+	 * Use SecurityPolicy::All to allow all constants of the class.
+	 * @param  string[]  $constants
+	 */
+	public function allowConstants(?string $class, array $constants): self
+	{
+		if ($class === null && in_array('*', $constants, true)) {
+			throw new \InvalidArgumentException('Allowing all global constants is not possible, list only those templates need.');
+		}
+
+		$this->constants += [$class ?? '' => []];
+		$this->constants[$class ?? ''] += array_flip($constants);
+		return $this;
+	}
+
+
+	/**
 	 * Returns a value representing the policy rules. When it changes, cached templates compiled
 	 * under this policy are invalidated, because part of the sandbox enforcement happens at compile time.
 	 */
 	public function getCacheSignature(): mixed
 	{
-		return [$this->tags, $this->filters, $this->functions, $this->methods, $this->properties];
+		return [$this->tags, $this->filters, $this->functions, $this->methods, $this->properties, $this->constants];
 	}
 
 
@@ -187,5 +207,21 @@ class SecurityPolicy implements Latte\Policy
 		}
 
 		return $res = false;
+	}
+
+
+	public function isConstantAllowed(?string $class, string $constant): bool
+	{
+		if ($class === null) {
+			return isset($this->constants[''][$constant]);
+		}
+
+		foreach ($this->constants as $c => $constants) {
+			if ($c !== '' && is_a($class, $c, allow_string: true) && (isset($constants[$constant]) || isset($constants['*']))) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }
