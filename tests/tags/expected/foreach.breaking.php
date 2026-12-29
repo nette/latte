@@ -16,7 +16,7 @@
 ';
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator([0, 1, 2, 3], $ʟ_it ?? null) as $item) /* line 9 */ {
 			if ($item % 2) /* line 10 */ {
-				$iterator->skipRound();
+				$ʟ_it->skipRound();
 				continue;
 			}
 			echo '	';

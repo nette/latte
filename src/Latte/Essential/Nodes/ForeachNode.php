@@ -73,11 +73,11 @@ class ForeachNode extends StatementNode
 	public function print(PrintContext $context): string
 	{
 		$content = $this->content->print($context);
-		$iterator = $this->else || ($this->iterator ?? preg_match('#\$iterator\W|\Wget_defined_vars\W#', $content));
+		$iterator = $this->else || ($this->iterator ?? preg_match('#\$iterator\W|\$ʟ_it->|\Wget_defined_vars\W#', $content));
 
 		if ($this->else) {
 			$content .= $context->format(
-				'} if ($iterator->isEmpty()) %line { ',
+				'} if ($ʟ_it->isEmpty()) %line { ',
 				$this->elseLine,
 			) . $this->else->print($context);
 		}

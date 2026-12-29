@@ -5,11 +5,11 @@
 			echo LR\Filters::escapeHtmlText($item) /* line 3 */;
 			echo "\n";
 			do /* line 4 */ {
-				if (!$iterator->hasNext() || !($item % 2)) {
+				if (!$ʟ_it->hasNext() || !($item % 2)) {
 					break;
 				}
-				$iterator->next();
-				[, $item] = [$iterator->key(), $iterator->current()];
+				$ʟ_it->next();
+				[, $item] = [$ʟ_it->key(), $ʟ_it->current()];
 				echo '		inner ';
 				echo LR\Filters::escapeHtmlText($item) /* line 5 */;
 				echo "\n";
@@ -36,11 +36,11 @@
 				echo LR\Filters::escapeHtmlText($item) /* line 15 */;
 				echo "\n";
 
-				if (!$iterator->hasNext() || !($item % 2)) {
+				if (!$ʟ_it->hasNext() || !($item % 2)) {
 					break;
 				}
-				$iterator->next();
-				[, $item] = [$iterator->key(), $iterator->current()];
+				$ʟ_it->next();
+				[, $item] = [$ʟ_it->key(), $ʟ_it->current()];
 			}
 			while (true);
 			echo '	post ';
@@ -67,11 +67,11 @@
 				echo LR\Filters::escapeHtmlText($i) /* line 25 */;
 				echo "\n";
 
-				if (!$iterator->hasNext() || !(true)) {
+				if (!$ʟ_it->hasNext() || !(true)) {
 					break;
 				}
-				$iterator->next();
-				[$key, [$i]] = [$iterator->key(), $iterator->current()];
+				$ʟ_it->next();
+				[$key, [$i]] = [$ʟ_it->key(), $ʟ_it->current()];
 			}
 			while (true);
 			echo '	post ';

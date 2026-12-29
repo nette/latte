@@ -40,7 +40,7 @@
 			try {
 				echo LR\Filters::escapeHtmlText($i) /* line 11 */;
 				if (true) /* line 11 */ {
-					$iterator->skipRound();
+					$ʟ_it->skipRound();
 					continue;
 				}
 			} finally {
@@ -81,7 +81,7 @@
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator([0, 1, 2, 3], $ʟ_it ?? null) as $i) /* line 24 */ {
 			echo LR\Filters::escapeHtmlText($i) /* line 24 */;
 			if (true) /* line 24 */ {
-				$iterator->skipRound();
+				$ʟ_it->skipRound();
 				continue;
 			}
 

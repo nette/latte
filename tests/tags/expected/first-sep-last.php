@@ -9,16 +9,16 @@ final class Template%a% extends Latte\Runtime\Template
 		echo "\n";
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator($people, $ʟ_it ?? null) as $person) /* line 2 */ {
 			echo '	';
-			if ($iterator->isFirst()) /* line 3 */ {
+			if ($ʟ_it->isFirst()) /* line 3 */ {
 				echo '(';
 			}
 			echo ' ';
 			echo LR\Filters::escapeHtmlText($person) /* line 3 */;
-			if (!$iterator->isLast()) /* line 3 */ {
+			if (!$ʟ_it->isLast()) /* line 3 */ {
 				echo ', ';
 			}
 			echo ' ';
-			if ($iterator->isLast()) /* line 3 */ {
+			if ($ʟ_it->isLast()) /* line 3 */ {
 				echo ')';
 			}
 			echo "\n";
@@ -31,20 +31,20 @@ final class Template%a% extends Latte\Runtime\Template
 ';
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator($people, $ʟ_it ?? null) as $person) /* line 7 */ {
 			echo '	';
-			if ($iterator->isFirst()) /* line 8 */ {
+			if ($ʟ_it->isFirst()) /* line 8 */ {
 				echo '(';
 			} else /* line 8 */ {
 				echo '[';
 			}
 			echo ' ';
 			echo LR\Filters::escapeHtmlText($person) /* line 8 */;
-			if (!$iterator->isLast()) /* line 8 */ {
+			if (!$ʟ_it->isLast()) /* line 8 */ {
 				echo ', ';
 			} else /* line 8 */ {
 				echo ';';
 			}
 			echo ' ';
-			if ($iterator->isLast()) /* line 8 */ {
+			if ($ʟ_it->isLast()) /* line 8 */ {
 				echo ')';
 			} else /* line 8 */ {
 				echo ']';
@@ -59,16 +59,16 @@ final class Template%a% extends Latte\Runtime\Template
 ';
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator($people, $ʟ_it ?? null) as $person) /* line 12 */ {
 			echo '	';
-			if ($iterator->isFirst(2)) /* line 13 */ {
+			if ($ʟ_it->isFirst(2)) /* line 13 */ {
 				echo '(';
 			}
 			echo ' ';
 			echo LR\Filters::escapeHtmlText($person) /* line 13 */;
-			if (!$iterator->isLast(2)) /* line 13 */ {
+			if (!$ʟ_it->isLast(2)) /* line 13 */ {
 				echo ', ';
 			}
 			echo ' ';
-			if ($iterator->isLast(2)) /* line 13 */ {
+			if ($ʟ_it->isLast(2)) /* line 13 */ {
 				echo ')';
 			}
 			echo "\n";
@@ -81,16 +81,16 @@ final class Template%a% extends Latte\Runtime\Template
 ';
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator($people, $ʟ_it ?? null) as $person) /* line 17 */ {
 			echo '	';
-			if ($iterator->isFirst(1)) /* line 18 */ {
+			if ($ʟ_it->isFirst(1)) /* line 18 */ {
 				echo '(';
 			}
 			echo ' ';
 			echo LR\Filters::escapeHtmlText($person) /* line 18 */;
-			if (!$iterator->isLast(1)) /* line 18 */ {
+			if (!$ʟ_it->isLast(1)) /* line 18 */ {
 				echo ', ';
 			}
 			echo ' ';
-			if ($iterator->isLast(1)) /* line 18 */ {
+			if ($ʟ_it->isLast(1)) /* line 18 */ {
 				echo ')';
 			}
 			echo "\n";
@@ -102,16 +102,16 @@ final class Template%a% extends Latte\Runtime\Template
 
 ';
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator($people, $ʟ_it ?? null) as $person) /* line 22 */ {
-			if ($iterator->isFirst(0)) /* line 23 */ {
+			if ($ʟ_it->isFirst(0)) /* line 23 */ {
 				echo '	<span>(</span>';
 			}
 			echo ' ';
 			echo LR\Filters::escapeHtmlText($person) /* line 23 */;
-			if (!$iterator->isLast()) /* line 23 */ {
+			if (!$ʟ_it->isLast()) /* line 23 */ {
 				echo '<span>, </span>';
 			}
 			echo ' ';
-			if ($iterator->isLast()) /* line 23 */ {
+			if ($ʟ_it->isLast()) /* line 23 */ {
 				echo '<span>)</span>
 ';
 			}
@@ -124,7 +124,7 @@ final class Template%a% extends Latte\Runtime\Template
 ';
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator($people, $ʟ_it ?? null) as $person) /* line 27 */ {
 			echo '<p class="';
-			if ($iterator->isFirst()) /* line 27 */ {
+			if ($ʟ_it->isFirst()) /* line 27 */ {
 				echo '$person';
 			}
 			echo '"></p>

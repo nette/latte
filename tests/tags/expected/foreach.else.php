@@ -4,7 +4,7 @@
 			echo '	item
 ';
 		}
-		if ($iterator->isEmpty()) /* line 4 */ {
+		if ($ʟ_it->isEmpty()) /* line 4 */ {
 			echo '	empty
 ';
 
