@@ -25,12 +25,12 @@ Assert::match(
 				echo '
 		<p';
 				$ʟ_tmp = ['title' => 'hello', 'lang' => isset($lang) ? $lang : null];
-				echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false) /* line 2 */;
+				echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'p') /* line 2 */;
 				echo '> </p>
 
 		<input';
 				$ʟ_tmp = ['checked' => true, 'disabled' => false];
-				echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false) /* line 4 */;
+				echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'input') /* line 4 */;
 				echo '>
 		';
 		%A%
