@@ -15,6 +15,7 @@ use Latte\Compiler\Nodes\Php\Expression;
 use Latte\Compiler\Nodes\Php\Expression\VariableNode;
 use Latte\Runtime\HtmlHelpers;
 use function is_string;
+use const ENT_HTML5, ENT_QUOTES;
 
 
 final class Passes
@@ -110,20 +111,48 @@ final class Passes
 				$elem = $node;
 
 			} elseif ($node instanceof AttributeNode
-				&& $node->name instanceof TextNode
+				&& $elem && $node->value && $node->name instanceof TextNode
 				&& HtmlHelpers::isUrlAttribute($elem->name, $node->name->content)
 			) {
-				$attrValue = $node->value instanceof FragmentNode && $node->value->children
-					? $node->value->children[0]
-					: $node->value;
-
-				if ($attrValue instanceof PrintNode && ($modifier = $attrValue->modifier)
-					&& !$modifier->removeFilter('nocheck') && !$modifier->removeFilter('noCheck')
-					&& !$modifier->hasFilter('datastream') && !$modifier->hasFilter('dataStream')
-				) {
-					$attrValue->modifier->filters[] = new Php\FilterNode(new Php\IdentifierNode('checkUrl'));
-				}
+				self::checkUrlScheme($node->value);
 			}
 		});
+	}
+
+
+	/**
+	 * Adds the check to all prints that can form the scheme of a URL composed of several parts.
+	 * Returns true if the scheme cannot continue behind the node.
+	 */
+	private static function checkUrlScheme(Node $node, bool $ended = false): bool
+	{
+		if ($node instanceof TextNode) {
+			$text = html_entity_decode($node->content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+			return $ended || preg_match('~[^a-z0-9+.\x00-\x20-]~i', $text); // browsers skip control characters
+
+		} elseif ($node instanceof PrintNode) {
+			self::addUrlCheck($node->modifier, $ended);
+			return $ended;
+		}
+
+		foreach ($node as $child) {
+			$res = self::checkUrlScheme($child, $ended);
+			if ($node instanceof FragmentNode) { // content of a {tag} may not be printed
+				$ended = $res;
+			}
+		}
+
+		return $ended;
+	}
+
+
+	private static function addUrlCheck(Php\ModifierNode $modifier, bool $ended = false): void
+	{
+		if (
+			!$modifier->removeFilter('nocheck') && !$modifier->removeFilter('noCheck') && !$ended
+			&& !$modifier->hasFilter('datastream') && !$modifier->hasFilter('dataStream')
+		) {
+			$modifier->filters[] = new Php\FilterNode(new Php\IdentifierNode('checkUrl'));
+		}
 	}
 }
