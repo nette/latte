@@ -73,6 +73,21 @@ is. The safeguards only soften a mistake, quotes around a print stay forbidden: 
 expression is not covered either. CSS writes `<` and `&` as codes, other characters stay
 behind a backslash.
 
+### Finished code inside `<svg>`
+
+Code printed by `|noescape` or included from a JS or CSS template cannot be written as
+codes, `<` in it may be an operator. In an HTML `<script>` it is enough to break `</script`;
+inside `<svg>` and `<math>` `<` and `&` become entities, which the browser decodes there.
+`Escaper::isForeign()` finds out by the ancestors and enters the state `html/foreign`
+instead of `html/raw`, except for `text/html`, whose values are escaped with quotes in both; `<foreignObject>`,
+`<desc>` and `<title>` lead back to HTML. When everything the element prints is wrapped in one
+`<![CDATA[ ]]>`, the state is `html/cdata`: entities do not work there and only `]]>` is split.
+It can arise from two outputs too, so a value is also separated from its neighbours when it ends
+with `]` or starts with `>` or `]>`; the content stays the same. When Latte cannot tell that a print
+is inside the section (`Escaper::isCdata()`), the state is `html/foreign`, which is safe, but the
+code in the section would get entities. An `<svg>` in another template than its `<script>` is not
+recognized, so such finished code is not protected; values are, by their codes.
+
 ## XML shares the HTML states but not their names
 
 The XML escaper runs the same state machine as HTML (`$state` is `HtmlText`,

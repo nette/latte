@@ -171,6 +171,51 @@ final class HtmlHelpers
 
 
 	/**
+	 * Converts the content of <script> or <style> in <svg> for usage in an HTML one, where entities have no meaning.
+	 */
+	public static function convertForeignToRawText(string $s): string
+	{
+		return self::convertJSToRawText(html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+	}
+
+
+	/**
+	 * Escapes the end of a CDATA section, even one that would arise together with the neighbouring text. The content does not change.
+	 */
+	public static function escapeCdata(mixed $s): string
+	{
+		return preg_replace('~^(?=]?>)|(?<=]])(?=>)|(?<=])\z~', ']]><![CDATA[', (string) $s);
+	}
+
+
+	/**
+	 * Converts the content of <script> or <style> in <svg> for usage in a CDATA section, where entities have no meaning.
+	 */
+	public static function convertForeignToCdata(string $s): string
+	{
+		return self::escapeCdata(html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+	}
+
+
+	/**
+	 * Converts the content of a CDATA section for usage in an HTML <script> or <style>.
+	 */
+	public static function convertCdataToRawText(string $s): string
+	{
+		return self::convertJSToRawText(str_replace(']]><![CDATA[', '', $s));
+	}
+
+
+	/**
+	 * Converts the content of a CDATA section for usage in <script> or <style> in <svg> without it.
+	 */
+	public static function convertCdataToForeign(string $s): string
+	{
+		return self::escapeRcData(str_replace(']]><![CDATA[', '', $s));
+	}
+
+
+	/**
 	 * Converts JS and CSS for usage in <script> or <style>
 	 */
 	public static function convertJSToRawText(mixed $s): string
