@@ -45,6 +45,12 @@ final class Passes
 					trigger_error("Case mismatch on function name '{$node->name}', correct name is '$orig'.", E_USER_WARNING);
 				}
 
+				if ($node instanceof Expression\FunctionCallableNode) {
+					return new Expression\AuxiliaryNode(
+						fn() => '(fn(...$ʟ_args) => ($this->global->fn->' . $orig . ')($this, ...$ʟ_args))',
+					);
+				}
+
 				return new Expression\AuxiliaryNode(
 					fn(PrintContext $context, ...$args) => '($this->global->fn->' . $orig . ')($this, ' . $context->implode($args) . ')',
 					$node->args,

@@ -76,3 +76,14 @@ Assert::exception(
 	LogicException::class,
 	"Function 'unknown' is not defined.",
 );
+
+
+test('first-class callable', function () {
+	$latte = createLatte();
+	$latte->addFunction('own', fn(string $a, string $b = '') => "own $a$b");
+	$latte->addFunction('aware', fn(Latte\Runtime\Template $template, string $a) => $template->getName() . $a);
+	Assert::same('own ab', $latte->renderToString('{=own(...)("a", "b")}'));
+	Assert::same('own ba', $latte->renderToString('{=own(...)(b: "a", a: "b")}'));
+	Assert::same('own x', $latte->renderToString('{=array_map(own(...), ["x"])[0]}'));
+	Assert::contains('own(...)', $latte->renderToString('{=aware(...)("own(...)")}'));
+});
