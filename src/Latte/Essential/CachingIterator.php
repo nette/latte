@@ -226,4 +226,14 @@ class CachingIterator extends \CachingIterator implements \Countable
 	{
 		return method_exists($this, 'get' . $name) || method_exists($this, 'is' . $name);
 	}
+
+
+	/**
+	 * Stops \CachingIterator from forwarding unknown methods to the inner iterator, past the sandbox policy.
+	 * @param  mixed[]  $args
+	 */
+	public function __call(string $name, array $args): mixed
+	{
+		throw new \Error('Call to undefined method ' . static::class . "::$name()");
+	}
 }
