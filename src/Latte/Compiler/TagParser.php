@@ -405,11 +405,12 @@ final class TagParser
 	{
 		$builtinTypes = [
 			'bool' => true, 'int' => true, 'float' => true, 'string' => true, 'iterable' => true, 'void' => true,
-			'object' => true, 'null' => true, 'false' => true, 'mixed' => true, 'never' => true,
+			'object' => true, 'null' => true, 'false' => true, 'mixed' => true, 'never' => true, 'callable' => true,
+			'self' => true, 'parent' => true, 'static' => true,
 		];
 
-		$lowerName = strtolower($name->toCodeString());
-		return isset($builtinTypes[$lowerName])
+		$lowerName = strtolower((string) $name);
+		return isset($builtinTypes[$lowerName]) && $name->kind === NameNode::KindNormal
 			? new Node\IdentifierNode($lowerName, $name->position)
 			: $name;
 	}

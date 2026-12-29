@@ -64,11 +64,10 @@ Latte\Compiler\Nodes\Php\Expression\ArrayNode
    |  |  |  |  |  |  position: 4:11
    |  |  |  |  |  |  end: 4:13
    |  |  |  |  |  default: null
-   |  |  |  |  |  type: Latte\Compiler\Nodes\Php\NameNode
+   |  |  |  |  |  type: Latte\Compiler\Nodes\Php\IdentifierNode
    |  |  |  |  |  |  name: 'callable'
-   |  |  |  |  |  |  kind: 1
    |  |  |  |  |  |  position: 4:2
-   |  |  |  |  |  |  end: 4:10
+   |  |  |  |  |  |  end: null
    |  |  |  |  |  byRef: false
    |  |  |  |  |  variadic: false
    |  |  |  |  |  position: 4:2
