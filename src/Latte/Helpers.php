@@ -166,10 +166,21 @@ class Helpers
 			return null;
 		}
 		$name = preg_match('#^/\*\* source: (\S.+) \*/#m', $content, $m) ? $m[1] : null;
-		$compiledLine && preg_match('~/\* pos (\d+)(?::(\d+))? \*/~', explode("\n", $content)[$compiledLine - 1], $pos);
-		$line = isset($pos[1]) ? (int) $pos[1] : null;
-		$column = isset($pos[2]) ? (int) $pos[2] : null;
+		$position = $compiledLine ? self::findSourcePosition($content, $compiledLine) : null;
+		$line = $position?->line;
+		$column = $position?->column ?: null;
 		return $name || $line ? compact('name', 'line', 'column') : null;
+	}
+
+
+	/**
+	 * Finds the position in the template that the line of the compiled code comes from.
+	 */
+	public static function findSourcePosition(string $code, int $line): ?Compiler\Position
+	{
+		return preg_match('~/\* pos (\d+)(?::(\d+))? \*/~', explode("\n", $code)[$line - 1] ?? '', $m)
+			? new Compiler\Position((int) $m[1], (int) ($m[2] ?? 0))
+			: null;
 	}
 
 

@@ -32,7 +32,8 @@ Two facts worth pinning down:
 `format()` assembles PHP from placeholders: `%node` (calls the node's `print()`,
 parenthesizing sub-assignment-precedence operators), `%dump` (export a value),
 `%raw` (verbatim string), `%args` (an `ArrayNode` as call arguments), `%line`
-(a `/* pos X:Y */` comment), and `%escape(...)`/`%modify(...)`/`%modifyContent(...)`.
+(a `/* pos X:Y */` comment, by which an error on that line of the generated code
+is reported at the tag in the template), and `%escape(...)`/`%modify(...)`/`%modifyContent(...)`.
 Positional references (`%0.node`, `%2.raw`) select arguments by index; note `%escape`
 is special-cased to always mean `%0.escape`. A trailing `?` (`%node?`) drops the
 argument *together with its adjacent comma or plus* when it prints as `''`/`[]`/

@@ -137,7 +137,7 @@ class Engine
 		}
 
 		if ($this->phpBinary) {
-			Compiler\PhpHelpers::checkCode($this->phpBinary, $compiled, "(compiled $name)");
+			Compiler\PhpHelpers::checkCode($this->phpBinary, $compiled, $name, $template);
 		}
 
 		return $compiled;
@@ -213,18 +213,29 @@ class Engine
 	private function loadTemplate(string $name): string
 	{
 		$class = $this->getTemplateClass($name);
-		if (class_exists($class, false)) {
-			// nothing
-		} elseif ($this->cache->directory) {
-			$this->cache->loadOrCreate($this, $name);
-		} else {
-			$compiled = $this->compile($name);
-			try {
+		try {
+			if (class_exists($class, false)) {
+				// nothing
+			} elseif ($this->cache->directory) {
+				$this->cache->loadOrCreate($this, $name);
+			} else {
+				$compiled = $this->compile($name);
 				eval(substr($compiled, 5)); // substr removes <?php
-			} catch (\ParseError $e) {
-				throw (new CompileException('Error in template: ' . $e->getMessage(), previous: $e))
-					->setSource($compiled, "$name (compiled)");
 			}
+		} catch (\CompileError $e) {
+			try {
+				$template = $this->getLoader()->getContent($name);
+			} catch (TemplateNotFoundException) {
+				$template = null; // it can exist only in the cache
+			}
+			throw Compiler\PhpHelpers::createCodeException(
+				$e->getMessage(),
+				$e->getLine(),
+				$compiled ?? (string) file_get_contents($e->getFile()),
+				$name,
+				$template,
+				$e,
+			);
 		}
 		return $class;
 	}

@@ -12,7 +12,7 @@ require __DIR__ . '/../bootstrap.php';
 
 function check(string $code): void
 {
-	PhpHelpers::checkCode(PHP_BINARY, $code, 'template');
+	PhpHelpers::checkCode(PHP_BINARY, $code, 'name', 'template');
 }
 
 
@@ -25,7 +25,15 @@ $e = Assert::exception(
 	'Error in generated code: Cannot unset $this (on line 2)',
 );
 Assert::same("<?php\nunset(\$this);", $e->sourceCode);
-Assert::same('template', $e->sourceName);
+Assert::same('name (compiled)', $e->sourceName);
+
+$e = Assert::exception(
+	fn() => check("<?php\nunset(\$this) /* pos 5:3 */;"),
+	Latte\CompileException::class,
+	'Error in template: Cannot unset $this (on line 5 at column 3)',
+);
+Assert::same('template', $e->sourceCode);
+Assert::same('name', $e->sourceName);
 
 Assert::exception(
 	fn() => check('<?php echo <b>;'),
@@ -40,7 +48,7 @@ Assert::exception(
 );
 
 Assert::exception(
-	fn() => @PhpHelpers::checkCode(__DIR__ . '/missing-php', '', 'template'), // @ PHP warns that the binary does not exist
+	fn() => @PhpHelpers::checkCode(__DIR__ . '/missing-php', '', 'name', 'template'), // @ PHP warns that the binary does not exist
 	Latte\CompileException::class,
 	'Unable to check that the generated PHP is correct.',
 );

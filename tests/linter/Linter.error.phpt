@@ -15,5 +15,5 @@ $latte->enablePhpLinter(PHP_BINARY);
 Assert::exception(
 	fn() => $latte->compile('{= [&$x] = []}'),
 	Latte\CompileException::class,
-	'Error in generated code: Cannot assign %a% (on line %d%)',
+	'Error in template: Cannot assign %a% (on line 1 at column 1)',
 );

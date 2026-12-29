@@ -127,8 +127,9 @@ final class Linter
 			if ($this->debug) {
 				echo $e;
 			}
-			$pos = $e->position?->line ? ':' . $e->position->line : '';
-			$pos .= $e->position?->column ? ':' . $e->position->column : '';
+			$position = $e->sourceCode === $s ? $e->position : null; // the source can be the generated code
+			$pos = $position?->line ? ':' . $position->line : '';
+			$pos .= $position?->column ? ':' . $position->column : '';
 			$this->writeError('ERROR', $file . $pos, $e->getMessage());
 			return false;
 

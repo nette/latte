@@ -165,12 +165,6 @@ parameters:
 			path: src/Latte/Essential/Tracer.php
 
 		-
-			message: '#^Offset int\<min, \-2\>\|int\<0, max\> might not exist on non\-empty\-list\<string\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: src/Latte/Helpers.php
-
-		-
 			message: '#^Expression on left side of \?\? is always null\.$#'
 			identifier: nullCoalesce.expr
 			count: 1
