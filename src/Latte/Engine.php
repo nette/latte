@@ -607,6 +607,10 @@ class Engine
 	 */
 	public function enablePhpLinter(?string $phpBinary): static
 	{
+		if ($phpBinary === '') {
+			throw new \LogicException('Path to the PHP binary cannot be empty.');
+		}
+
 		$this->phpBinary = $phpBinary;
 		return $this;
 	}
