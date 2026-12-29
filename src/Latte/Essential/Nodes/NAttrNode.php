@@ -10,7 +10,7 @@ namespace Latte\Essential\Nodes;
 use Latte;
 use Latte\Compiler\Nodes\Php\Expression\ArrayNode;
 use Latte\Compiler\Nodes\StatementNode;
-use Latte\Compiler\{PrintContext, Tag};
+use Latte\Compiler\{PhpHelpers, PrintContext, Tag};
 use Latte\Runtime\Filters;
 use function is_array, is_string;
 
@@ -21,6 +21,9 @@ use function is_array, is_string;
 final class NAttrNode extends StatementNode
 {
 	public ArrayNode $args;
+
+	/** @var string[]  lowercase names of attributes written in the tag that cannot be printed again */
+	public array $usedNames = [];
 
 
 	public static function create(Tag $tag): static
@@ -36,16 +39,18 @@ final class NAttrNode extends StatementNode
 	{
 		return $context->format(
 			'$ʟ_tmp = %node;
-			echo %raw::attrs($ʟ_tmp, %dump) %line;',
+			echo %raw::attrs($ʟ_tmp, %dump%raw) %line;',
 			$this->args,
 			self::class,
 			$context->getEscaper()->getContentType() === Latte\ContentType::Xml,
+			$this->usedNames ? ', usedNames: ' . PhpHelpers::dump($this->usedNames) : '',
 			$this->position,
 		);
 	}
 
 
-	public static function attrs(mixed $attrs, bool $xml): string
+	/** @param  string[]  $usedNames */
+	public static function attrs(mixed $attrs, bool $xml, array $usedNames = []): string
 	{
 		$attrs = $attrs === [$attrs[0] ?? null] ? $attrs[0] : $attrs; // checks if the value is an array, e.g. n:attr="$attrs"
 		if (!is_array($attrs)) {
@@ -55,6 +60,9 @@ final class NAttrNode extends StatementNode
 		$res = '';
 		foreach ($attrs as $name => $value) {
 			$attr = $xml ? self::formatXmlAttribute($name, $value) : self::formatHtmlAttribute($name, $value);
+			if ($attr && in_array(strtolower((string) $name), $usedNames, true)) {
+				throw new Latte\RuntimeException("Attribute '$name' in n:attr is already present in <script>.");
+			}
 			$res .= $attr ? ' ' . $attr : '';
 		}
 

@@ -212,6 +212,7 @@ final class CoreExtension extends Latte\Extension
 			'moveTemplatePrintToHead' => [Nodes\TemplatePrintNode::class, 'moveToHeadPass'],
 			'nElse' => [Nodes\NElseNode::class, 'processPass'],
 			'scriptTagQuotes' => [$passes, 'scriptTagQuotesPass'],
+			'scriptType' => [$passes, 'scriptTypePass'],
 		];
 	}
 
