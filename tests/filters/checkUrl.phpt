@@ -11,13 +11,18 @@ require __DIR__ . '/../bootstrap.php';
 
 
 Assert::same('', Filters::checkUrl(''));
-Assert::same('', Filters::checkUrl('http://'));
 Assert::same('http://x', Filters::checkUrl('http://x'));
 Assert::same('http://x:80', Filters::checkUrl('http://x:80'));
 Assert::same('', Filters::checkUrl('http://nette.org@1572395127'));
 Assert::same('https://x', Filters::checkUrl('https://x'));
 Assert::same('ftp://x', Filters::checkUrl('ftp://x'));
 Assert::same('mailto:x', Filters::checkUrl('mailto:x'));
+Assert::same('https:', Filters::checkUrl('https:'));
+Assert::same('https://', Filters::checkUrl('https://'));
+Assert::same('mailto:', Filters::checkUrl('mailto:'));
+Assert::same('', Filters::checkUrl('https:x'));
+Assert::same('', Filters::checkUrl('https:///nette.org@1572395127'));
+Assert::same('', Filters::checkUrl('xhttps://'));
 Assert::same('/', Filters::checkUrl('/'));
 Assert::same('/a:b', Filters::checkUrl('/a:b'));
 Assert::same('a/b:c', Filters::checkUrl('a/b:c'));

@@ -241,8 +241,9 @@ composed of several parts (`href="{$url}#x"`, an `AttributeNode`) it appends the
 every print that can still form the scheme, i.e. up to the first literal with a character
 a scheme cannot contain; a literal inside a `{tag}` does not count, as it may not be
 printed. Checking each part suffices, because the part that brings the colon is refused
-unless it starts with an allowed scheme. The price is that in `{$base}{$path}` a path like
-`a:b` is refused too. Checking the composed value instead would lose
+unless it starts with an allowed scheme or is the scheme alone (`https://` in `{$proto}{$host}`).
+The price is that a path like `a:b` in `{$base}{$path}` or a host with a port in
+`{$proto}{$host}` is refused too. Checking the composed value instead would lose
 `|nocheck` and `|dataStream` of the single parts.
 
 Content from elsewhere (`{include}`, `{sandbox}`, `{embed}`, a block overridden by a child

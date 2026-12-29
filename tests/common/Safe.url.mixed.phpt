@@ -37,6 +37,14 @@ test('scheme split into parts', function () {
 });
 
 
+test('safe scheme in a part of its own', function () {
+	Assert::same('<a href="https://nette.org/cs">', render('<a href="{$a}{$b}/cs">', a: 'https://', b: 'nette.org'));
+	Assert::same('<a href="https://nette.org">', render('<a href="{$a}//{$b}">', a: 'https:', b: 'nette.org'));
+	Assert::same('<a href="mailto:a@b.cz">', render('<a href="{$a}{$b}">', a: 'mailto:', b: 'a@b.cz'));
+	Assert::same('<a href="https:">', render('<a href="{$a}{$b}">', a: 'https:', b: 'javascript:alert(1)'));
+});
+
+
 test('parts inside tags', function () {
 	$js = 'javascript:alert(1)';
 	Assert::same('<a href="">', render('<a href="{if true}{$u}{/if}">', u: $js));
