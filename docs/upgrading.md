@@ -1,12 +1,42 @@
 # Upgrading latte/latte
 
+## 3.1.12
+
+- **Deprecated** `Latte\Sandbox\SecurityPolicy::All` passed to `Latte\Sandbox\SecurityPolicy::allowFunctions()`: list only the functions the templates need; using it triggers E_USER_DEPRECATED; also in 3.0.29 (5ba3e408)
+- **Deprecated** a `Latte\Policy` implementation without `isConstantAllowed()`: add a method `isConstantAllowed(?string $class, string $constant): bool`, where a null class means a global constant; templates under such a policy can read all constants and compiling one that reads a constant triggers E_USER_DEPRECATED; also in 3.0.29 (c79c69e0)
+- **Changed** `Latte\Loaders\FileLoader::__construct()` throws `\InvalidArgumentException` when the base directory is a relative path or an empty string; previously it was accepted, but did not keep templates inside; pass an absolute path such as `__DIR__ . '/templates'`; also in 3.0.29 (4d4e1114)
+- **Changed** reading a constant or an enum case in a sandboxed template throws `Latte\SecurityViolationException` unless the policy allows it; previously all constants were readable; allow them by `Latte\Sandbox\SecurityPolicy::allowConstants()`, the class name read by `::class` needs no permission; also in 3.0.29 (c79c69e0)
+- **Changed** `$obj['key']` on an object in a sandboxed template needs the method `offsetGet` allowed by the policy, including `isset()`, `??` and destructuring, and writing needs `offsetSet`; previously they were not checked; allow them by `Latte\Sandbox\SecurityPolicy::allowMethods()`, arrays are not affected; also in 3.0.29 (a4bed04c)
+- **Changed** `clone` of an object with the method `__clone()` in a sandboxed template needs that method allowed by the policy; previously it was not checked; also in 3.0.29 (a4bed04c)
+- **Changed** destructuring by reference (`[&$a] = $arr`) in a sandboxed template throws `Latte\SecurityViolationException`; previously it was allowed; also in 3.0.29 (a4bed04c)
+- **Changed** iterating an object in a sandboxed template, by `{foreach}`, by `...` or by passing it to a filter, function or method whose parameter has the type `iterable`, `\Traversable`, `\Iterator` or `\IteratorAggregate`, needs its method `getIterator` allowed by the policy, or `current` for an `\Iterator`; previously it was not checked; allow them by `Latte\Sandbox\SecurityPolicy::allowMethods()`, arrays and generators are not affected; also in 3.0.29 (84dc20ec)
+- **Changed** counting an object in a sandboxed template, by `|length`, `count()` or by passing it to a parameter of the type `\Countable`, needs its method `count` allowed by the policy; previously it was not checked; also in 3.0.29 (84dc20ec)
+- **Changed** `{foreach}` over an object that is neither `\Traversable` nor `\stdClass` throws `Latte\SecurityViolationException` in a sandboxed template; previously it was enough to allow all its public properties; pass an array; also in 3.0.29 (84dc20ec)
+- **Changed** an argument for a parameter whose type contains `callable` in a sandboxed template is checked like a call, whether a function, a filter or a method is called; previously a name in a string such as `'trim'` was not checked; allow the functions and methods the templates pass as callbacks; also in 3.0.29 (d900ed9b)
+- **Changed** a pair such as `[$obj, 'method']` passed in a sandboxed template to a parameter without the type `callable` is not checked; previously it had to be allowed by the policy; add the type `callable` to parameters of your functions, filters and methods that take a callback; also in 3.0.29 (d900ed9b)
+- **Changed** a name of a function in a string, as in `'trim'($x)`, calls in a sandboxed template the function registered in `Latte\Engine` when there is one; previously the PHP function of that name; also in 3.0.29 (d900ed9b)
+- **Changed** a filter whose filtered value is a parameter of type `callable` throws `Latte\SecurityViolationException` in a sandboxed template; previously the template could call any function by it; also in 3.0.29 (d900ed9b)
+- **Changed** `filter_var()`, `filter_input()`, `array_udiff()`, `call_user_func()`, `ob_start()`, `preg_replace_callback_array()` and other functions whose callback cannot be recognized throw `Latte\SecurityViolationException` in a sandboxed template even when the policy allows them; previously they could be allowed; register a custom function for the one thing the templates need; also in 3.0.29 (70302e61)
+- **Changed** an object printed in JavaScript or encoded to JSON in a sandboxed template needs all its public properties allowed by the policy, or the method `jsonSerialize` when it is `\JsonSerializable`; previously they were encoded unchecked; also in 3.0.29 (aceecf4a)
+- **Changed** `Latte\Engine::render()` and `Latte\Engine::renderToString()` drop parameters named `this` or starting with `ʟ_`; previously `this` ended with an error (d0d6ac30)
+- **Changed** `Latte\Engine::render()` and `Latte\Engine::renderToString()` drop parameters with numeric names unless a block is rendered; previously `{parameters}` took them by position; pass the parameters by name (bf4047b7)
+- **Changed** `{include}` of a file does not pass on parameters the current template got by position; previously the included template inherited them; pass them explicitly (93532ee7)
+- **Changed** an unquoted name containing a dot or a dash cannot be used as a constant, function, method, property, class or named argument and throws `Latte\CompileException`; previously `{=PHP_EOL.trim($x)}` was read as an expression; put spaces around the operator; also in 3.0.29 (77865add)
+- **Changed** every printed part that can form the scheme of a URL in `href`, `src`, `action` and similar attributes is checked by `|checkUrl`, so `href="{$url}#x"` with an unsafe URL renders without it; previously only an attribute consisting of a single print was checked; a part with a colon that follows another print, as in `href="{$base}{$path}"`, is dropped too unless it starts with `/`, `?` or `#`, write the slash into the template or add `|nocheck`; also in 3.0.29 (96f3308f)
+- **Changed** `|checkUrl` returns a value that is neither a string nor `\Stringable` unchanged, so `href={$x}` with `true`, `false` or an array reports an invalid value of the attribute; previously it was converted to string (4fb02c71)
+- **Changed** the attribute `type` written directly in `<script>` together with another one, also by `n:attr` or inside `{if}`, throws `Latte\CompileException` or `Latte\RuntimeException`; previously the content could be escaped for another type than the browser used; also in 3.0.29 (d6dfa3fa)
+- **Changed** a value printed in JavaScript is written with `<`, `>`, `&`, `'`, `` ` `` and `$` as `\u003C` etc. and a slash is not escaped, in CSS `<` and `&` are written as `\3C ` and `\26 `; previously only `</`, `<!` and `]]>` were changed; the value stays the same, update tests comparing the exact output; also in 3.0.29 (116b2c14)
+- **Changed** code printed with `|noescape` or included into `<script>` or `<style>` inside `<svg>` or `<math>` has `<`, `>` and `&` written as entities, or `]]>` split inside CDATA; previously it was printed as it was; do not write entities in such code yourself; also in 3.0.29 (b4fb3243)
+- **Changed** `Latte\Runtime\FilterInfo::$contentType` of a block in `<script>` or `<style>` inside `<svg>` or `<math>` is `html/foreign/js`, `html/foreign/css` or `html/foreign/text`, and `html/cdata/js` etc. when the whole content is wrapped in CDATA; previously `html/raw/js` etc.; affects contextual filters comparing it; also in 3.0.29 (b4fb3243)
+- **Changed** the whole content of `<script>` with a data type such as `text/csv` is sanitized, so `</script` and `<script` inside `<!--` get a backslash also when composed of several prints or written in the template; previously each print separately; also in 3.0.29 (63094c90)
+
 ## 3.1.11
 
-- **Removed** `Latte\Essential\Nodes\IterateWhileNode::$key`: read `Latte\Essential\Nodes\ForeachNode::$key` of the enclosing `{foreach}` (d31f8b2f)
-- **Removed** `Latte\Essential\Nodes\IterateWhileNode::$value`: read `Latte\Essential\Nodes\ForeachNode::$value` of the enclosing `{foreach}` (d31f8b2f)
+- **Removed** `Latte\Essential\Nodes\IterateWhileNode::$key`: read `Latte\Essential\Nodes\ForeachNode::$key` of the enclosing `{foreach}`; also in 3.0.29 (d31f8b2f)
+- **Removed** `Latte\Essential\Nodes\IterateWhileNode::$value`: read `Latte\Essential\Nodes\ForeachNode::$value` of the enclosing `{foreach}`; also in 3.0.29 (d31f8b2f)
 - **Replaced** `Latte\Compiler\TagParser::parseCallArguments()` with `Latte\Compiler\TagParser::parseArguments()` followed by `Latte\Compiler\NodeHelpers::checkArgumentOrder()`: call `$args = $tag->parser->parseArguments()` and then `NodeHelpers::checkArgumentOrder($args)` (4889c331)
-- **Changed** `Latte\Sandbox\SecurityPolicy::createSafePolicy()` no longer allows the filters `|query` and `|escapeJs`; previously it did; a sandboxed template using them fails unless the policy allows them explicitly (e9a7b457)
-- **Changed** `|sort` and `|group` in a sandboxed template read the property named by the `by` or `byKey` argument through the policy; previously the property was read unchecked; allow the properties the templates sort or group by (286f2adc)
+- **Changed** `Latte\Sandbox\SecurityPolicy::createSafePolicy()` no longer allows the filters `|query` and `|escapeJs`; previously it did; a sandboxed template using them fails unless the policy allows them explicitly; also in 3.0.29 (e9a7b457)
+- **Changed** `|sort` and `|group` in a sandboxed template read the property named by the `by` or `byKey` argument through the policy; previously the property was read unchecked; allow the properties the templates sort or group by; also in 3.0.29 (286f2adc)
 - **Changed** a compile error in a template whose name contains a null byte throws `Latte\CompileException`; previously `\ValueError`; affects code catching it (8e7564b6)
 
 ## 3.1.9
@@ -19,9 +49,9 @@
 - **Changed** an HTML block or template included by `{include}` into an `on*` attribute or another JavaScript attribute is printed as a JavaScript string literal; previously its tags were stripped and its text became JavaScript code; write the code directly into the attribute (e8ed7e49)
 - **Changed** a text template, or HTML turned into text by a filter such as `{include b|stripHtml}`, included into an `on*` attribute, `<script>` or a JavaScript template is printed as a JavaScript string literal; previously it was inserted unescaped as code (57d76c26)
 - **Changed** including a text or HTML block or template into a `style` attribute throws `Latte\RuntimeException`; previously it was inserted into the attribute (57d76c26)
-- **Changed** `{include}` with `|noescape` applies the mandatory escaping of a print with `|noescape`: quotes are escaped in an attribute and `|noescape` inside an HTML comment throws `Latte\CompileException`; previously the content was printed as it was (3d337ee0)
+- **Changed** `{include}` with `|noescape` applies the mandatory escaping of a print with `|noescape`: quotes are escaped in an attribute and `|noescape` inside an HTML comment throws `Latte\CompileException`; previously the content was printed as it was; also in 3.0.29, where the content of an HTML comment is escaped instead (3d337ee0)
 - **Changed** a URL attribute such as `<a href={$url}>` with a null value is omitted like other attributes; previously it rendered `href=""` (fe36f58b)
-- **Changed** URL attributes set by `n:attr` (`href`, `src`, `action`, `formaction`, `xlink:href` and `data` of `<object>`) are checked by `|checkUrl` like `href={$url}`, so an unsafe URL such as `javascript:...` renders as an empty value; previously they were printed as they were; there is no opt-out in `n:attr`, write a trusted URL as `href={$url|nocheck}` (c2f27fff)
+- **Changed** URL attributes set by `n:attr` (`href`, `src`, `action`, `formaction`, `xlink:href` and `data` of `<object>`) are checked by `|checkUrl` like `href={$url}`, so an unsafe URL such as `javascript:...` renders as an empty value; previously they were printed as they were; there is no opt-out in `n:attr`, write a trusted URL as `href={$url|nocheck}`; also in 3.0.29 (c2f27fff)
 - **Changed** a brace in HTML text output outside `<textarea>` and `<title>` that is followed by another brace, ends the value or starts it is separated by an empty comment `<!-- -->`, other braces are printed as they are; previously a single brace was printed as `&#123;`; braces in a value printed inside `<script type="text/template">` are escaped as entities (c3965386, b380f431)
 - **Changed** `|number` with a locale set rounds half up like without a locale; previously half to even (d62a44af)
 - **Changed** `|bytes` with a locale set rounds half up like without a locale; previously half to even (d62a44af)
@@ -33,14 +63,14 @@
 - **Renamed** `Latte\Compiler\Nodes\Php\Expression\StaticMethodCallNode::isPartialFunction()` → `Latte\Compiler\Nodes\Php\Expression\StaticMethodCallNode::isPartialApplication()`; the old name was removed (ee40c170)
 - **Deprecated** `Latte\Compiler\NodeHelpers::toValue()`: call `Latte\Compiler\Nodes\Php\ExpressionNode::toValue()` on the node itself, `$node->toValue($constants)`; the old name is silently deprecated (4b67d6ef)
 - **Deprecated** a `Latte\Policy` implementation without `getCacheSignature()`: add a method `getCacheSignature(): mixed` returning a value that identifies its rules; using such a policy triggers E_USER_DEPRECATED (d8ebbcbc)
-- **Changed** `Latte\Sandbox\SecurityPolicy::allowProperties()` matches property names case-sensitively; previously allowing `visible` also allowed `Visible`; list every spelling the templates use (f95b3d16)
-- **Changed** casting an object to array in a sandboxed template throws `Latte\SecurityViolationException`; previously it revealed all its properties (4efc8fb2)
-- **Changed** `{foreach}` over a non-Traversable object in a sandboxed template checks each public property against the policy; previously the properties were read unchecked; allow the properties the templates iterate (4efc8fb2)
+- **Changed** `Latte\Sandbox\SecurityPolicy::allowProperties()` matches property names case-sensitively; previously allowing `visible` also allowed `Visible`; list every spelling the templates use; also in 3.0.29 (f95b3d16)
+- **Changed** casting an object to array in a sandboxed template throws `Latte\SecurityViolationException`; previously it revealed all its properties; also in 3.0.29 (4efc8fb2)
+- **Changed** `{foreach}` over a non-Traversable object in a sandboxed template checks each public property against the policy; previously the properties were read unchecked; allow the properties the templates iterate; also in 3.0.29 (4efc8fb2)
 - **Changed** a method call on a non-object in a sandboxed template throws the native `\Error`; previously `Latte\SecurityViolationException`; the arguments of a `?->` call are no longer evaluated when the object is null; affects code catching it (640f4dc7)
-- **Changed** `$iterator` of `{foreach}` (`Latte\Essential\CachingIterator`, marked @internal) no longer forwards unknown methods to the inner iterator; calling them throws `\Error` (0a7a3bd9)
+- **Changed** `$iterator` of `{foreach}` (`Latte\Essential\CachingIterator`, marked @internal) no longer forwards unknown methods to the inner iterator; calling them throws `\Error`; also in 3.0.29 (0a7a3bd9)
 - **Changed** `contenteditable`, `draggable`, `spellcheck` and `writingsuggestions` attributes print `true`/`false` as `="true"`/`="false"`; previously they were boolean attributes rendered as a bare name or omitted (ca3f4924)
 - **Changed** `hidden` and `popover` attributes keep a non-empty value such as `hidden="until-found"` and a falsy value such as `'0'` omits them; previously they were plain boolean attributes (ca3f4924)
-- **Changed** a `<script>` whose `type` is not a plain MIME type of a data block (such as `text/javascript1.5`) is JS-escaped; previously such content was escaped as text (97167859)
+- **Changed** a `<script>` whose `type` is not a plain MIME type of a data block (such as `text/javascript1.5`) is JS-escaped; previously such content was escaped as text; also in 3.0.29 (97167859)
 - **Changed** the body of an arrow function `fn() => ...` in a tag expression extends over `and`, `or` and `xor` as in PHP; previously it ended before them; wrap the function in parentheses to keep the previous meaning (0397eeac)
 
 ## 3.1.6
@@ -49,8 +79,8 @@
 - **Changed** `Latte\Compiler\Tag::closestTag()` matches subclasses of the given node classes; previously only an exact class name matched (b596015b)
 - **Changed** the sandbox policy rules are part of the template cache key; a custom `Latte\Policy` whose rules vary at runtime must implement `Latte\Sandbox\SecurityPolicy::getCacheSignature()`, otherwise a template compiled under one rule set is reused under another (9533252c)
 - **Changed** an n:attribute name has only a leading `inner-` or `tag-` prefix stripped; previously the substring was removed wherever it occurred, mangling names such as `n:my-tag-attr` (f431ae0a)
-- **Changed** `xlink:href` in inline SVG is treated as a URL attribute and sanitized like `href`; previously its value was printed unsanitized (2181bc91)
-- **Changed** a `<script>` whose `type` attribute has surrounding whitespace is recognized as JavaScript and its content is JS-escaped; previously it was treated as raw text (37d88b60)
+- **Changed** `xlink:href` in inline SVG is treated as a URL attribute and sanitized like `href`; previously its value was printed unsanitized; also in 3.0.29 (2181bc91)
+- **Changed** a `<script>` whose `type` attribute has surrounding whitespace is recognized as JavaScript and its content is JS-escaped; previously it was treated as raw text; also in 3.0.29 (37d88b60)
 - **Changed** `{capture}` whose content passes through a filter keeps its HTML-ness in HTML context and is not escaped again; previously the filter result was escaped a second time (ef4c009a)
 - **Changed** `|date` applied to a `\DateInterval` without an explicit format throws `Latte\RuntimeException`; previously it printed the format string literally (57dde786)
 - **Changed** `|indent` inserts `$` and `\` from the indentation string literally; previously they were interpreted as regular expression backreferences (f1ba38b1)
@@ -160,6 +190,10 @@
 - **Changed** a custom template function is matched case-sensitively; previously a name differing in case was found and only a warning was reported (969af0bc)
 - **Changed** `|escapeHtml` does not entity-encode quotes and understands `Latte\Runtime\HtmlStringable`; previously it was plain `htmlspecialchars()` with `ENT_QUOTES` (9a68cc32)
 - **Changed** `Latte\Engine::getCacheFile()` is not consulted when a cached template is loaded or created; overriding it in a subclass has no effect (6d3c3176)
+
+## 3.0.29
+
+- **Changed** calling a method on `null` in a sandboxed template throws `\Error`, as it does outside the sandbox; previously it was silently skipped; write `?->`, which used to end with an error there (d8207919)
 
 ## 3.0.26
 
