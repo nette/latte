@@ -24,7 +24,8 @@ class Escaper
 		JavaScript = 'js',
 		Css = 'css',
 		ICal = 'ical',
-		RcData = 'rcdata';
+		RcData = 'rcdata',
+		Url = 'url';
 
 	public const
 		HtmlText = 'html',
@@ -153,6 +154,7 @@ class Escaper
 
 	private string $state = '';
 	private string $subType = '';
+	private string $tagName = '';
 
 
 	public function __construct(
@@ -230,6 +232,7 @@ class Escaper
 	public function enterHtmlTag(string $name): void
 	{
 		$this->state = self::HtmlTag;
+		$this->tagName = $name;
 	}
 
 
@@ -247,7 +250,28 @@ class Escaper
 
 		if ($this->contentType === ContentType::Html && is_string($name)) {
 			// ContentType::JavaScript, Css and Html equal the subTypes JavaScript, Css and HtmlText
-			$this->subType = HtmlHelpers::matchAttributeContentType($name, $this->attributeContentTypes) ?? '';
+			$this->subType = HtmlHelpers::matchAttributeContentType($name, $this->attributeContentTypes)
+				?? (HtmlHelpers::isUrlAttribute($this->tagName, $name) ? self::Url : '');
+		}
+	}
+
+
+	/**
+	 * Is it the part of a URL attribute where the scheme can still be formed?
+	 */
+	public function isInUrlScheme(): bool
+	{
+		return $this->state === self::HtmlAttribute && $this->subType === self::Url;
+	}
+
+
+	/**
+	 * Continues as in an ordinary attribute when the text ends the scheme of the URL.
+	 */
+	public function leaveUrlScheme(string $html): void
+	{
+		if (HtmlHelpers::endsUrlScheme($html)) {
+			$this->subType = '';
 		}
 	}
 
@@ -274,7 +298,7 @@ class Escaper
 				},
 				self::HtmlTag => 'LR\HtmlHelpers::escapeTag(' . $str . ')',
 				self::HtmlAttribute => match ($this->subType) {
-					'' => 'LR\HtmlHelpers::escapeAttr(' . $str . ')',
+					'', self::Url => 'LR\HtmlHelpers::escapeAttr(' . $str . ')', // prints are checked by Passes::checkUrlsPass()
 					self::JavaScript => 'LR\HtmlHelpers::escapeAttr(LR\Helpers::escapeJs(' . $str . '))',
 					self::Css => 'LR\HtmlHelpers::escapeAttr(LR\Helpers::escapeCss(' . $str . '))',
 					self::HtmlText => 'LR\HtmlHelpers::escapeHtmlAttr(' . $str . ')',
@@ -346,6 +370,7 @@ class Escaper
 				},
 				self::HtmlAttribute => match ($this->subType) {
 					self::HtmlText => "LR\\HtmlHelpers::escapeAttr((string) ($str))",
+					self::Url => "LR\\HtmlHelpers::sanitizeUrlAttr(LR\\HtmlHelpers::escapeQuotes($str))",
 					default => "LR\\HtmlHelpers::escapeQuotes($str)",
 				},
 				self::HtmlForeign => "LR\\HtmlHelpers::escapeRcData((string) ($str))",
@@ -404,6 +429,10 @@ class Escaper
 			isset(self::Convertors[$source][$dest]) => 'Latte\Runtime\\' . self::Convertors[$source][$dest],
 			$literals && in_array($source, [self::Text, self::HtmlText], true) && isset(self::JsLiterals[$dest])
 				=> 'Latte\Runtime\\' . self::JsLiterals[$dest],
+			$source === self::HtmlAttribute . '/' . self::Url => self::findConvertor(self::HtmlAttribute, $dest, $literals),
+			$dest === self::HtmlAttribute . '/' . self::Url => ($convertor = self::findConvertor($source, self::HtmlAttribute, $literals))
+				? fn(string $s): string => HtmlHelpers::sanitizeUrlAttr($convertor($s))
+				: null,
 			$source === self::HtmlAttribute . '/' . self::HtmlText => ($convertor = self::findConvertor(self::HtmlText, $dest, $literals))
 				? fn(string $s): string => $convertor(HtmlHelpers::convertHtmlAttrToHtml($s))
 				: null,

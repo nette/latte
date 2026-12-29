@@ -13,8 +13,8 @@ layers that must stay in sync**.
   function (e.g. `LR\HtmlHelpers::escapeText(...)`, `LR\Helpers::escapeCss(...)`;
   plain-text output goes through the `escape` filter instead). The subType is not
   purely state-derived: `enterHtmlAttribute` takes `js`, `css` or `html` from the
-  attribute content type table (`on*`, `style`, `srcdoc` and custom attributes, see below),
-  and `enterHtmlText` classifies a
+  attribute content type table (`on*`, `style`, `srcdoc` and custom attributes, see below)
+  and `url` for URL attributes, and `enterHtmlText` classifies a
   `<script>` by its `type` attribute and gives the content of `<textarea>` and `<title>`
   (also nested elements in them, but not `<title>` in SVG) the subType `rcdata`. `export()` serializes the state as a composite string
   (`'html/attr/js'`) — the key format used for block escaping and the convertor
@@ -235,7 +235,7 @@ tests falsiness **before** treating the value as a keyword — narrowing that to
 `is_string($value)` looks tidier but renders `hidden="0"` for a `'0'` coming from a
 database, and the element silently disappears.
 
-URL attributes are checked in two places as well. The `checkUrls` pass appends
+URL attributes are checked in three places. The `checkUrls` pass appends
 `|checkUrl` to an `ExpressionAttributeNode`, whose name is known at compile time. In a value
 composed of several parts (`href="{$url}#x"`, an `AttributeNode`) it appends the filter to
 every print that can still form the scheme, i.e. up to the first literal with a character
@@ -243,8 +243,19 @@ a scheme cannot contain; a literal inside a `{tag}` does not count, as it may no
 printed. Checking each part suffices, because the part that brings the colon is refused
 unless it starts with an allowed scheme. The price is that in `{$base}{$path}` a path like
 `a:b` is refused too. Checking the composed value instead would lose
-`|nocheck` and `|dataStream` of the single parts. Not covered are a colon written in the
-template right after a print (`{$scheme}:…`) and content printed by other tags (`{include}`).
+`|nocheck` and `|dataStream` of the single parts.
+
+Content from elsewhere (`{include}`, `{sandbox}`, `{embed}`, a block overridden by a child
+template) is checked by its conversion into the context `html/attr/url`, so a tag that
+converts its content by `Escaper::export()` needs nothing special. The context lasts only
+while the scheme can be formed: `FragmentNode` leaves it behind a text that ends the scheme.
+It has to be the fragment and not `TextNode`, because a text inside `{if}` may not be printed
+and must not affect what follows `{/if}`. A block printed in its own place is not converted,
+so a scheme its author wrote in it stays. `|nocheck` makes the pass print the tag in the
+context of an ordinary attribute. The conversion calls `checkUrl()` directly, a registered
+filter of that name does not affect it. Not covered are a colon written in the template right
+after a print (`{$scheme}:…`) and tags that only escape a value (`%escape`).
+
 Names in `n:attr` come at runtime, so `NAttrNode::formatHtmlAttribute()` calls `checkUrl()`
 itself, and the compiled call carries the element name (`tag: 'a'`), because `data` is
 a URL only in `<object>`. `n:attr` has no counterpart of `|nocheck`. `checkUrl()` checks

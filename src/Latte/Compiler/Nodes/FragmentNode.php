@@ -76,11 +76,18 @@ final class FragmentNode extends AreaNode
 
 	public function print(PrintContext $context): string
 	{
+		$url = $context->getEscaper()->isInUrlScheme() ? $context->beginEscape() : null;
 		$res = '';
 		foreach ($this->children as $child) {
 			$res .= $child->print($context);
+			if ($url && $child instanceof TextNode) { // text inside {if} may not be printed, so it does not count behind {/if}
+				$url->leaveUrlScheme($child->content);
+			}
 		}
 
+		if ($url) {
+			$context->restoreEscape();
+		}
 		return $res;
 	}
 
