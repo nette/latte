@@ -45,7 +45,7 @@ class ArrayAccessNode extends Expression\ArrayAccessNode
 		} elseif ($this->mode !== self::Read) {
 			return $this->printWritable($context);
 
-		} elseif ($this->isInNullsafeChain()) { // short-circuiting of a nullsafe chain ends at the check
+		} elseif ($this->hasNullsafe()) { // short-circuiting of a nullsafe chain ends at the check
 			$var = '$ʟ_offset' . $context->generateId();
 			return "(($var = \$this->global->sandbox->offset(" . $this->expr->print($context) . ')) === null ? null : '
 				. $var . $this->printIndex($context) . ')';
@@ -164,16 +164,5 @@ class ArrayAccessNode extends Expression\ArrayAccessNode
 	private function printIndex(PrintContext $context): string
 	{
 		return '[' . $this->index?->print($context) . ']';
-	}
-
-
-	private function isInNullsafeChain(): bool
-	{
-		$node = $this->expr;
-		while ($node instanceof Expression\ArrayAccessNode) {
-			$node = $node->expr;
-		}
-
-		return ($node instanceof Expression\PropertyFetchNode || $node instanceof Expression\MethodCallNode) && $node->nullsafe;
 	}
 }

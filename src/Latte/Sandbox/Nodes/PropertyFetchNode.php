@@ -36,7 +36,7 @@ class PropertyFetchNode extends Expression\PropertyFetchNode
 		[$name, $member] = $this->printName($context, $this->name);
 		return [
 			'$this->global->sandbox->prop(' . $this->object->print($context) . ', ' . $name . ')',
-			($this->nullsafe ? '?->' : '->') . $member,
+			($this->hasNullsafe() ? '?->' : '->') . $member, // short-circuiting of a nullsafe chain ends at the check
 		];
 	}
 }

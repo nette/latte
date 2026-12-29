@@ -21,10 +21,15 @@ class MethodCallNode extends Expression\MethodCallNode
 
 	public function print(PrintContext $context): string
 	{
-		return '$this->global->sandbox->callMethod('
-			. $this->object->print($context) . ', '
+		$var = $this->hasNullsafe() // short-circuiting of a nullsafe chain ends at the check
+			? '$ʟ_object' . $context->generateId()
+			: null;
+		$call = '$this->global->sandbox->callMethod('
+			. ($var ?? $this->object->print($context)) . ', '
 			. $context->memberAsString($this->name) . ', '
-			. $context->argumentsAsArray($this->args)
-			. ', ' . var_export($this->nullsafe, true) . ')';
+			. $context->argumentsAsArray($this->args) . ')';
+		return $var
+			? "(($var = " . $context->format('%node', $this->object) . ") === null ? null : $call)"
+			: $call;
 	}
 }

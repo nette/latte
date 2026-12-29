@@ -58,13 +58,10 @@ final class RuntimeChecker
 	}
 
 
-	public function callMethod(mixed $object, mixed $method, array $args, bool $nullsafe = false): mixed
+	public function callMethod(mixed $object, mixed $method, array $args): mixed
 	{
-		if ($object === null) {
-			if ($nullsafe) {
-				throw new \Error("Call to a member function $method() on null");
-			}
-			return null;
+		if ($object === null && is_string($method)) {
+			throw new \Error("Call to a member function $method() on null");
 
 		} elseif (!is_object($object) || !is_string($method)) {
 			throw new Latte\SecurityViolationException('Invalid callable.');
