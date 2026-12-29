@@ -267,7 +267,7 @@ final class PhpHelpers
 	public static function checkCode(string $phpBinary, string $code, string $name): void
 	{
 		$process = proc_open(
-			[$phpBinary, '-l', '-n'],
+			[$phpBinary, '-l', '-n', '-d', 'html_errors=0'],
 			[['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']],
 			$pipes,
 			null,
@@ -280,16 +280,13 @@ final class PhpHelpers
 
 		fwrite($pipes[0], $code);
 		fclose($pipes[0]);
-		$error = stream_get_contents($pipes[1]);
+		$output = stream_get_contents($pipes[1]);
 		if (!proc_close($process)) {
 			return;
+		} elseif (!preg_match('~^(?:Fatal|Parse) error: (.+?) in Standard input code on line (\d+)~ms', $output, $m)) {
+			throw new CompileException('Unable to check that the generated PHP is correct.');
 		}
-		$error = strip_tags(explode("\n", $error)[1]);
-		$position = preg_match('~ on line (\d+)~', $error, $m)
-			? new Position((int) $m[1], 0)
-			: null;
-		$error = preg_replace('~(^Fatal error: | in Standard input code| on line \d+)~', '', $error);
-		throw (new CompileException('Error in generated code: ' . trim($error), $position))
+		throw (new CompileException("Error in generated code: $m[1]", new Position((int) $m[2], 0)))
 			->setSource($code, $name);
 	}
 }
