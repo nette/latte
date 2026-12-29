@@ -11,20 +11,20 @@ other pass), that traverses the AST in the **`leave`** phase and:
   variable-variables, `|noescape`, and `new`;
 - statically checks function and filter names against the policy — but even
   *allowed* functions and filters get their arguments rewritten through a runtime
-  `args()` guard (wrapped in an `AuxiliaryNode`);
+  guard (`args()`, `functionArgs()`, `filterArgs()`, see Callbacks);
 - **replaces** property/method fetches and calls with `Sandbox\Nodes\*` wrappers that
   emit a **runtime** `RuntimeChecker` call (`method`/`prop`/`call`; a partial
   application, first-class callable syntax included, emits `closure()` and applies
-  the placeholders to the closure it returns, each bound argument passing through
-  `args()`) — so method/property access is enforced at render time, not compile time;
+  the placeholders to the closure it returns) — so method/property access is enforced at
+  render time, not compile time;
 - rewrites the pipe `$a |> $b`, which calls any callable, to a runtime `pipe()`;
 - refuses `(array)` of an object at runtime and checks every public property of a
   non-Traversable object iterated by `{foreach}` (`castToArray`/`iterable`; a foreach
   by reference uses `iterableByRef`, which keeps the reference);
-- routes the arguments of `|sort` and `|group` through `filterArgs()`: a property name
-  in `by`/`byKey` would be read inside the filter, unseen, so it becomes a closure that
-  reads the property through `prop()`. `RuntimeChecker::FilterPropertyParams` is the one
-  place that knows these filters.
+- turns a property name in `by`/`byKey` of `|sort` and `|group`, which would be read inside
+  the filter, unseen, into a closure that reads the property through `prop()`
+  (`filterArgs()`). `RuntimeChecker::FilterPropertyParams` is the one place that knows
+  these filters.
 
 The pass can guard only what is a node, and only by replacing it. `getIterator()` of
 every node must therefore yield each child **by reference to its slot**: a child that is
@@ -40,6 +40,24 @@ would check one name and write another. The name of a property is also converted
 string there, once: `prop()` checks the string, and a `Stringable` name converted again
 for the access could name another property. And PHP ends nullsafe short-circuiting at the
 argument of the check, so every link after a `?->` is printed as `?->` too.
+
+## Callbacks
+
+**The type of the parameter decides.** An argument for a parameter whose type contains
+`callable` is checked like a call written in the template, whoever is called: a PHP or a
+registered function, a filter, a method, a closure. Any other argument is data, so
+`implode(',', ['a', 'b'])` is not mistaken for a method call. In a union type only a value
+that really is callable is checked.
+
+- **A callback is passed on as a `Closure`**, and when it takes a callback itself, the
+  closure checks its arguments. Otherwise a forbidden name would get through inside data:
+  `array_map('array_map', ['exec'], …)`. So `closure()` is emitted for `array_map(...)` too.
+- **A name in a string means the same as in the template**: a registered function takes
+  precedence over the PHP one (`resolveCallable()`), whatever case the name is written in. A
+  `Stringable` is converted before the check, PHP would do it after. A function taking the `Template` is not
+  callable by a string, only as `name(...)`.
+- **A filter that would call the filtered value** is refused, no argument carries that
+  value (`checkFilter()`, for a filter from a loader at runtime).
 
 ## Checks placed when printing
 
@@ -126,11 +144,12 @@ the protection is what the host passes to the template and what its policy allow
   `Countable::count` (`|length`). Covered are `__get`/`__set`, through the property check of
   the accessed name, the `ArrayAccess` methods and `__clone` (`clone` of an object without it
   runs no code and is allowed).
-- **String callbacks inside allowed functions are not checked.** `args()` refuses only
-  array callables; a string is indistinguishable from data, so allowing `array_map` or
-  `usort` allows every function. `createSafePolicy()` therefore allows no function or
-  filter taking a callback (`|filter`, `|map`, `|group`; `|sort` accepts only a `Closure`).
-  Keep it that way when adding filters or functions to it.
+- **A callback in a parameter without the type `callable` is not checked.** It cannot be told
+  from data, so a function, filter or method of the host that takes it that way (no type,
+  `mixed`, inside an array) calls whatever the template names. The host adds the type or
+  does not allow it. `createSafePolicy()` allows no function or filter taking a callback
+  (`|filter`, `|map`, `|group`; `|sort` accepts only a `Closure`). Keep it that way when
+  adding filters or functions to it.
 - **Every `Closure` passes `checkCallable()`.** A template cannot create one from a
   forbidden callable (first-class callables go through `closure()`, `|>` through
   `pipe()`), so a `Closure` it holds was handed over by the host and is treated as a

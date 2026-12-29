@@ -20,7 +20,7 @@
 		echo "\n";
 		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call(func(), [])) /* pos %d%:%d% */;
 		echo "\n";
-		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call(func(...$this->global->sandbox->args($this->global->sandbox->prop($a, 'prop')->prop)), [func()])) /* pos %d%:%d% */;
+		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call(func(...$this->global->sandbox->args('func', [$this->global->sandbox->prop($a, 'prop')->prop])), [func()])) /* pos %d%:%d% */;
 		echo "\n";
 		echo LR\HtmlHelpers::escapeText($this->global->sandbox->call($this->global->sandbox->offset(func())['x'], [])) /* pos %d%:%d% */;
 		echo '

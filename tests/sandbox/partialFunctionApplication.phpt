@@ -84,8 +84,8 @@ test('PFA with variadic', function () use ($latte, $policy) {
 
 test('bound arguments are checked', function () use ($latte, $policy) {
 	$policy->log = [];
-	$template = '{var $fn = is_callable(["TestClass", "staticMethod"], ?)}{=$fn(false) ? "yes"}';
+	$template = '{var $fn = array_map(["TestClass", "staticMethod"], ?, ["b"])}{=$fn(["a"])|implode}';
 	$result = $latte->renderToString($template);
-	Assert::same('yes', $result);
+	Assert::same('ab', $result);
 	Assert::contains(['TestClass', 'staticMethod'], $policy->log['methods'] ?? []);
 });

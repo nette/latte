@@ -101,18 +101,19 @@ class FilterExecutor
 
 
 	/**
+	 * Returns the filter and whether it takes FilterInfo as the first argument.
 	 * @return array{callable, bool}
 	 */
-	private function prepareFilter(string $name): array
+	public function prepareFilter(string $name): array
 	{
 		if (isset($this->_static[$name])) {
-			$this->_static[$name][1] ??= $this->isInfoAware($this->_static[$name][0]);
+			$this->_static[$name][1] ??= self::isInfoAware($this->_static[$name][0]);
 			return $this->_static[$name];
 		}
 
 		foreach ($this->_dynamic as $loader) {
 			if ($callback = $loader($name)) {
-				return $this->_static[$name] = [$callback, $this->isInfoAware($callback)];
+				return $this->_static[$name] = [$callback, self::isInfoAware($callback)];
 			}
 		}
 
@@ -123,7 +124,10 @@ class FilterExecutor
 	}
 
 
-	private function isInfoAware(callable $filter): bool
+	/**
+	 * Does the filter take FilterInfo as the first argument?
+	 */
+	public static function isInfoAware(callable $filter): bool
 	{
 		$params = Helpers::toReflection($filter)->getParameters();
 		return $params && (string) $params[0]->getType() === FilterInfo::class;

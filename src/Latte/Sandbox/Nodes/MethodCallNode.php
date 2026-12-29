@@ -7,7 +7,7 @@
 
 namespace Latte\Sandbox\Nodes;
 
-use Latte\Compiler\Nodes\Php\Expression;
+use Latte\Compiler\Nodes\Php\{ArgumentNode, Expression};
 use Latte\Compiler\PrintContext;
 use Latte\Sandbox\SandboxExtension;
 
@@ -34,11 +34,23 @@ class MethodCallNode extends Expression\MethodCallNode
 		}
 
 		[$name, $member] = SandboxExtension::printCheckedMember($context, $this->name);
+		/** @var ArgumentNode[] $args */
+		$args = $this->args;
+		$printedArgs = '';
+		if ($args) {
+			$var = '$ʟ_object' . $context->generateId();
+			$object = "$var = " . $context->format('%node', $this->object);
+			$printedArgs = "...\$this->global->sandbox->args([$var, " . ($member[0] === '{' ? substr($member, 1, -1) : $name) . '], '
+				. $context->argumentsAsArray($args) . ')';
+		} else {
+			$object = $this->object->print($context);
+		}
+
 		return '$this->global->sandbox->method('
-			. $this->object->print($context) . ', '
+			. $object . ', '
 			. $name . ')'
 			. ($this->hasNullsafe() ? '?->' : '->') // short-circuiting of a nullsafe chain ends at the check
 			. $member
-			. '(' . ($this->args ? '...$this->global->sandbox->args(' . $context->implode($this->args) . ')' : '') . ')';
+			. "($printedArgs)";
 	}
 }

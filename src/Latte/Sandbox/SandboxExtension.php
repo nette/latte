@@ -25,12 +25,20 @@ final class SandboxExtension extends Latte\Extension
 
 	private ?Latte\Policy $policy;
 
+	/** @var array<string, string>  lowercase name => name */
+	private array $customFunctions = [];
+
+	/** @var array<string, callable> */
+	private array $filters = [];
 	private bool $constantsWarned = false;
 
 
 	public function beforeCompile(Engine $engine): void
 	{
 		$this->policy = $engine->getPolicy(effective: true);
+		$names = array_keys($engine->getFunctions());
+		$this->customFunctions = array_combine(array_map(strtolower(...), $names), $names);
+		$this->filters = $engine->getFilters();
 		$this->constantsWarned = false;
 	}
 
@@ -55,7 +63,7 @@ final class SandboxExtension extends Latte\Extension
 	{
 		$engine = $template->getEngine();
 		if ($policy = $engine->getPolicy()) {
-			$engine->addProvider('sandbox', new RuntimeChecker($policy));
+			$engine->addProvider('sandbox', new RuntimeChecker($policy, array_change_key_case($engine->getFunctions())));
 		}
 	}
 
@@ -175,16 +183,29 @@ final class SandboxExtension extends Latte\Extension
 		) {
 			if (!$this->policy->isFunctionAllowed((string) $node->name)) {
 				throw new SecurityViolationException("Function $node->name() is not allowed.", $node->position);
+			}
 
-			} elseif ($node->isPartialApplication()) {
-				$this->guardBoundArguments($node->args);
+			$custom = $this->customFunctions[strtolower($node->name->name)] ?? null;
+			$name = $custom ?? (string) $node->name;
+			if ($custom !== null) { // PHP does not distinguish case, so it would call its own function of that name
+				$node->name = new Php\NameNode($custom, $node->name->kind, $node->name->position);
+			}
 
-			} elseif ($node->args) {
-				$arg = new Expression\AuxiliaryNode(
-					fn(PrintContext $context, ...$args) => '$this->global->sandbox->args(' . $context->implode($args) . ')',
+			if ($node->isPartialApplication()) {
+				return new Expression\AuxiliaryNode(
+					fn(PrintContext $context, Node ...$args) => '$this->global->sandbox->closure('
+						. $context->encodeString($name) . ($custom ? ', $this' : '') . ')'
+						. (($args = $context->implode($args)) === '...' ? '' : "($args)"),
 					$node->args,
 				);
-				$node->args = [new Php\ArgumentNode($arg, unpack: true)];
+
+			} elseif ($node->args) {
+				/** @var non-empty-array<Php\ArgumentNode> $args */
+				$args = $node->args;
+				$node->args = $this->guardArguments(
+					$args,
+					fn(PrintContext $context) => ($custom ? 'functionArgs(' : 'args(') . $context->encodeString($name),
+				);
 			}
 
 			return $node;
@@ -194,22 +215,15 @@ final class SandboxExtension extends Latte\Extension
 			if (!$this->policy->isFilterAllowed($name)) {
 				throw new SecurityViolationException("Filter |$name is not allowed.", $node->position);
 
-			} elseif ($node->args) {
-				$arg = new Expression\AuxiliaryNode(
-					fn(PrintContext $context, ...$args) => '$this->global->sandbox->args(' . $context->implode($args) . ')',
+			} elseif (isset($this->filters[$name])) {
+				RuntimeChecker::checkFilter($name, $this->filters[$name], $node->position);
+			}
+
+			if ($node->args || !isset($this->filters[$name])) { // a filter from a loader is known at runtime
+				$node->args = $this->guardArguments(
 					$node->args,
+					fn(PrintContext $context) => 'filterArgs($this->filters, ' . $context->encodeString($name),
 				);
-				if (isset(RuntimeChecker::FilterPropertyParams[$name])) {
-					$arg = new Expression\AuxiliaryNode(
-						fn(PrintContext $context, Node $args) => $context->format(
-							'$this->global->sandbox->filterArgs(%dump, %node)',
-							$name,
-							$args,
-						),
-						[$arg],
-					);
-				}
-				$node->args = [new Php\ArgumentNode($arg, unpack: true)];
 			}
 
 			return $node;
@@ -278,13 +292,6 @@ final class SandboxExtension extends Latte\Extension
 			|| $node instanceof Expression\MethodCallNode
 			|| $node instanceof Expression\StaticMethodCallNode
 		) {
-			if (!$node instanceof Expression\PropertyFetchNode
-				&& !$node instanceof Expression\StaticPropertyFetchNode
-				&& $node->isPartialApplication()
-			) {
-				$this->guardBoundArguments($node->args);
-			}
-
 			$class = namespace\Nodes::class . strrchr($node::class, '\\');
 			$result = new $class($node);
 			assert($result instanceof Node);
@@ -322,19 +329,19 @@ final class SandboxExtension extends Latte\Extension
 
 
 	/**
-	 * Routes the arguments bound by a partial application through the runtime args() guard.
-	 * @param  array<Php\ArgumentNode|Php\VariadicPlaceholderNode|Php\ArgumentPlaceholderNode>  $args
+	 * Routes the arguments through a method of the runtime checker, whose beginning is printed by $call.
+	 * @param  Php\ArgumentNode[]  $args
+	 * @param  \Closure(PrintContext): string  $call
+	 * @return Php\ArgumentNode[]
 	 */
-	private function guardBoundArguments(array $args): void
+	private function guardArguments(array $args, \Closure $call): array
 	{
-		foreach ($args as $arg) {
-			if ($arg instanceof Php\ArgumentNode) {
-				$arg->value = new Expression\AuxiliaryNode(
-					fn(PrintContext $context, Node $value) => '$this->global->sandbox->args(' . $value->print($context) . ')[0]',
-					[$arg->value],
-				);
-			}
-		}
+		$guard = new Expression\AuxiliaryNode(
+			fn(PrintContext $context, Php\ArgumentNode ...$args) => '$this->global->sandbox->'
+				. $call($context) . ', ' . $context->argumentsAsArray($args) . ')',
+			$args,
+		);
+		return [new Php\ArgumentNode($guard, unpack: true)];
 	}
 
 
