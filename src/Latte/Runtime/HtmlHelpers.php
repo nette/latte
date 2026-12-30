@@ -19,6 +19,14 @@ use const ENT_HTML5, ENT_QUOTES;
  */
 final class HtmlHelpers
 {
+	/** elements with content other than HTML => elements in them that lead back to it (<annotation-xml> does only with an attribute) */
+	public const ForeignElements = [
+		'svg' => ['foreignobject', 'desc', 'title'],
+		'math' => ['mi', 'mo', 'mn', 'ms', 'mtext'],
+		'mglyph' => [],
+		'malignmark' => [],
+	];
+
 	/**
 	 * Checks if the given tag name represents a void (empty) HTML element.
 	 */

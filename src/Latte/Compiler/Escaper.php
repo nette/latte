@@ -355,15 +355,13 @@ final class Escaper
 	 */
 	private static function isForeign(ElementNode $el): bool
 	{
+		$path = [];
 		while ($el = $el->parent) {
-			if ($el->is('svg') || $el->is('math')) {
-				return true;
+			$name = strtolower($el->name);
+			if (isset(HtmlHelpers::ForeignElements[$name])) {
+				return !array_intersect($path, HtmlHelpers::ForeignElements[$name]);
 			}
-			foreach (['foreignObject', 'desc', 'title', 'annotation-xml', 'mi', 'mo', 'mn', 'ms', 'mtext'] as $name) {
-				if ($el->is($name)) {
-					return false; // HTML again
-				}
-			}
+			$path[] = $name;
 		}
 		return false;
 	}

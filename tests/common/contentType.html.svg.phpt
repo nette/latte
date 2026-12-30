@@ -195,12 +195,33 @@ test('HTML in <script>', function () {
 });
 
 
-test('HTML inside SVG', function () {
-	foreach (['foreignObject', 'desc', 'title'] as $element) {
-		Assert::same(
-			"<svg><$element><script>a < 1 && <\\/script></script></$element></svg>",
-			render("<svg><$element><script>{\$x|noescape}</script></$element></svg>", 'a < 1 && </script>'),
-		);
+test('HTML inside SVG and MathML', function () {
+	foreach ([
+		'svg' => ['foreignObject', 'desc', 'title', 'g><foreignObject><div'],
+		'math' => ['mi', 'mo', 'mn', 'ms', 'mtext', 'mrow><mtext><b'],
+	] as $parent => $elements) {
+		foreach ($elements as $element) {
+			$end = implode('></', array_reverse(explode('><', $element)));
+			Assert::same(
+				"<$parent><$element><script>a < 1 && <\\/script></script></$end></$parent>",
+				render("<$parent><$element><script>{\$x|noescape}</script></$end></$parent>", 'a < 1 && </script>'),
+			);
+		}
 	}
 	Assert::same('<svg></svg><script>a < 1</script>', render('<svg></svg><script>{$x|noescape}</script>', 'a < 1'));
+});
+
+
+test('elements that do not lead back to HTML', function () {
+	foreach ([
+		'math' => ['annotation-xml', 'foreignObject', 'desc', 'title', 'mi><mglyph', 'mi><malignmark', 'mtext><svg', 'annotation-xml><svg'],
+		'svg' => ['mi', 'mtext', 'annotation-xml', 'desc><math', 'foreignObject><svg'],
+	] as $parent => $elements) {
+		foreach ($elements as $element) {
+			$end = implode('></', array_reverse(explode('><', $element)));
+			$html = render("<$parent><$element><script type=\"text/csv\">{\$x}</script></$end></$parent>", 'a,<img src=x>,&amp;');
+			Assert::contains('a,&lt;img src=x&gt;,&amp;amp;', $html);
+			assertCode('a,<img src=x>,&amp;', $html);
+		}
+	}
 });
