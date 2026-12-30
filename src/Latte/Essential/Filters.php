@@ -778,6 +778,6 @@ final class Filters
 			? Latte\Runtime\Filters::convertHtmlToText((string) $s)
 			: (string) $s;
 
-		return preg_match('~^(?:(?:https?|ftp)://[^@]+(?:/.*)?|(?:mailto|tel|sms):.+|[/?#].*|[^:]+)$~Di', $s) ? $s : '';
+		return preg_match('~^(?:(?:https?|ftp)://[^@]+(?:/.*)?|(?:mailto|tel|sms):.+|[^:/?#]*[/?#].*|[^:]+)$~Di', $s) ? $s : '';
 	}
 }

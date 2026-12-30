@@ -86,6 +86,9 @@ test('content of a block printed in one place and included into another', functi
 
 
 test('safe URL', function () {
+	$layout = ['lay' => '<a href="{block url}/{/block}">'];
+	Assert::same('<a href="detail?time=12:30">', render('{layout lay}{block url}detail?time={="12:30"}{/block}', $layout));
+	Assert::same('<a href="wiki/Help:Contents">', render('{layout lay}{block url}wiki/Help:Contents{/block}', $layout));
 	$url = 'https://nette.org/?a=1&amp;b=2:3';
 	Assert::same("<a href=\"$url\">", render('<a href="{include b}">{define b}' . $url . '{/define}'));
 	Assert::same("<a href=\"\n\t$url\n\">", render("<a href=\"{include b}\">{define b}\n\t$url\n{/define}"));
