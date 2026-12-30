@@ -27,6 +27,7 @@ final class HtmlHelpers
 		'malignmark' => [],
 	];
 
+
 	/**
 	 * Checks if the given tag name represents a void (empty) HTML element.
 	 */
@@ -173,7 +174,10 @@ final class HtmlHelpers
 	 */
 	private static function isBoundToName(string $name): bool
 	{
+		$name = strtolower($name);
 		return self::isTextElement($name)
-			|| in_array(strtolower($name), ['script', 'style'], true);
+			|| in_array($name, ['script', 'style', 'object'], true) // attribute data of <object> is a URL
+			|| isset(self::ForeignElements[$name])
+			|| in_array($name, array_merge(...array_values(self::ForeignElements)), true);
 	}
 }
