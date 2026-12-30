@@ -1195,10 +1195,10 @@ abstract class TagParserData
 				$this->semStack[$pos - 1],
 				$this->startTokenStack[$pos - 2]->position,
 			),
-			206 => fn() => $this->semValue = new Expression\ArrayNode(
-				$this->semStack[$pos - 1],
-				$this->startTokenStack[$pos - 3]->position,
-			),
+			206 => function () use ($pos) {
+				$this->semValue = new Expression\ArrayNode($this->semStack[$pos - 1], $this->startTokenStack[$pos - 3]->position);
+				$this->checkArrayItems($this->semValue);
+			},
 			207 => function () use ($pos) {
 				$this->semValue = $this->semStack[$pos];
 				$this->shortArrays->offsetSet($this->semValue);
