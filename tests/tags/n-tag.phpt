@@ -176,6 +176,28 @@ Assert::exception(
 Assert::same('<Title></Title>', $latte->renderToString('<title n:tag="Title"></title>'));
 
 
+// elements whose attributes or content are escaped by their name
+foreach ([
+	'<div n:tag="$tag" data="{$x}"></div>' => 'object',
+	'<{$tag} data="{$x}"></{$tag}>' => 'OBJECT',
+	'<object n:tag="$tag" data="{$x}"></object>' => 'div',
+	'<div n:tag="$tag"><script type="text/csv">{$x}</script></div>' => 'svg',
+	'<svg n:tag="$tag"><script type="text/csv">{$x}</script></svg>' => 'math',
+	'<svg><foreignObject n:tag="$tag"><script type="text/csv">{$x}</script></foreignObject></svg>' => 'g',
+	'<math><mtext n:tag="$tag"><script type="text/csv">{$x}</script></mtext></math>' => 'mrow',
+] as $template => $tag) {
+	Assert::exception(
+		fn() => $latte->renderToString($template, ['tag' => $tag, 'x' => 'x']),
+		Latte\RuntimeException::class,
+		"Forbidden: Cannot change element to <$tag>",
+	);
+}
+
+Assert::same('<svg><circle></circle></svg>', $latte->renderToString('<svg><path n:tag="circle"></path></svg>'));
+Assert::same('<object data="/x"></object>', $latte->renderToString('<object n:tag="null" data="/x"></object>'));
+Assert::same('<object data="/x"></object>', $latte->renderToString('<object n:tag-if="true" data="/x"></object>'));
+
+
 Assert::exception(
 	fn() => $latte->renderToString('<span n:tag="br"></span>'),
 	Latte\RuntimeException::class,

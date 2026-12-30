@@ -171,7 +171,10 @@ another place than opened (`{if $x}<noscript>{/if}`), which only strict parsing 
 
 The content is escaped and sanitized for the element it was written in, so `validateTagChange()`
 refuses `n:tag` and a dynamic tag name that would turn an element into one of these, or one of
-them into another element.
+them into another element. The same goes for every element whose name decides about escaping:
+`<object>`, whose `data` is a URL, and `<svg>`, `<math>` and the elements that lead from them back to
+HTML, which decide how `<script>` inside is escaped. An element that starts to matter by its name
+belongs in `HtmlHelpers::isBoundToName()`.
 
 In a `<script>` that is not JavaScript (`html/raw/text`, `html/raw/html`) the end tag can be
 composed even with the template itself (`</{$tag}>`) too, so `ElementNode` buffers the whole
