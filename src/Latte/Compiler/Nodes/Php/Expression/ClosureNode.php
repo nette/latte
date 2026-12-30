@@ -32,12 +32,7 @@ class ClosureNode extends ExpressionNode
 
 	public function print(PrintContext $context): string
 	{
-		$arrow = (bool) $this->expr;
-		foreach ($this->uses as $use) {
-			$arrow = $arrow && !$use->byRef;
-		}
-
-		return $arrow
+		return $this->isArrow()
 			? 'fn' . ($this->byRef ? '&' : '')
 				. '(' . $context->implode($this->params) . ')'
 				. ($this->returnType !== null ? ': ' . $this->returnType->print($context) : '')
@@ -48,6 +43,21 @@ class ClosureNode extends ExpressionNode
 				. (!empty($this->uses) ? ' use (' . $context->implode($this->uses) . ')' : '')
 				. ($this->returnType !== null ? ' : ' . $this->returnType->print($context) : '')
 				. ($this->expr ? ' { return ' . $this->expr->print($context) . '; }' : ' {}');
+	}
+
+
+	/**
+	 * Is it printed as an arrow function?
+	 */
+	public function isArrow(): bool
+	{
+		foreach ($this->uses as $use) {
+			if ($use->byRef) {
+				return false;
+			}
+		}
+
+		return (bool) $this->expr;
 	}
 
 

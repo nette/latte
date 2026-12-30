@@ -14,6 +14,16 @@ $test = <<<'XX'
 	fn(): int => $x,
 	fn($a, $b) => $a and $b,
 	fn($a, $b) => $a && $b,
+	(fn() => 1) + 2,
+	-(fn() => 1),
+	(fn() => 1) ? 2 : 3,
+	(fn() => 1)(),
+	(fn() => 1) instanceof Closure,
+	$f = fn() => 1,
+	1 + (fn() => 2),
+	$a ? 1 : fn() => 2,
+	(1 + fn() => 2) . 'x',
+	1 |> (fn($a) => $a),
 	XX;
 
 $node = parseCode($test);
@@ -31,4 +41,14 @@ fn(&$x) => $x,
 fn&($x) => $x,
 fn(): int => $x,
 fn($a, $b) => $a and $b,
-fn($a, $b) => $a && $b
+fn($a, $b) => $a && $b,
+(fn() => 1) + 2,
+-(fn() => 1),
+(fn() => 1) ? 2 : 3,
+(fn() => 1)(),
+(fn() => 1) instanceof Closure,
+$f = (fn() => 1),
+1 + (fn() => 2),
+$a ? 1 : (fn() => 2),
+1 + (fn() => 2) . 'x',
+1 |> (fn($a) => $a)

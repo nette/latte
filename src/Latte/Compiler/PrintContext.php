@@ -66,6 +66,7 @@ final class PrintContext
 		'and'        => [50, self::Left],
 		'xor'        => [40, self::Left],
 		'or'         => [30, self::Left],
+		'fn'         => [60, self::Right], // the parser leaves and, or & xor out of its body, printed bare they are back in it
 	];
 
 	private int $counter = 0;
@@ -270,6 +271,7 @@ final class PrintContext
 			$node instanceof Expression\NotNode => '!',
 			$node instanceof Expression\TernaryNode => '?:',
 			$node instanceof Expression\AssignNode, $node instanceof Expression\AssignOpNode => '=',
+			$node instanceof Expression\ClosureNode && $node->isArrow() => 'fn',
 			default => '',
 		}] ?? null;
 	}
