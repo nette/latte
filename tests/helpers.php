@@ -142,3 +142,11 @@ function createLatte(): Latte\Engine
 	$latte->setLoader(new Latte\Loaders\StringLoader);
 	return $latte;
 }
+
+
+function assertFast(Closure $function): void
+{
+	$start = hrtime(true);
+	$function();
+	Tester\Assert::true((hrtime(true) - $start) / 1e9 < 1);
+}
