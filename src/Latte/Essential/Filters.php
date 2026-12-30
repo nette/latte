@@ -72,11 +72,7 @@ final class Filters
 		if ($level < 1) {
 			// do nothing
 		} elseif (in_array($info->contentType, [ContentType::Html, ContentType::Xml], true)) {
-			$s = preg_replace_callback('#<(textarea|pre).*?</\1#si', fn($m) => strtr($m[0], " \t\r\n", "\x1F\x1E\x1D\x1A"), $s);
-			if (preg_last_error()) {
-				throw new Latte\RuntimeException(preg_last_error_msg());
-			}
-
+			$s = self::hidePreformatted($s);
 			// (*SKIP) prevents quadratic time on a long run of newlines at the end
 			$s = preg_replace('#(?:^|[\r\n]++(*SKIP))(?=[^\r\n])#', '$0' . $indent, $s);
 			$s = strtr($s, "\x1F\x1E\x1D\x1A", " \t\r\n");
@@ -85,6 +81,29 @@ final class Filters
 		}
 
 		return $s;
+	}
+
+
+	/**
+	 * Replaces whitespace inside <textarea> and <pre> with control characters.
+	 */
+	private static function hidePreformatted(string $s): string
+	{
+		$parts = preg_split('#(</?(?:textarea|pre))#i', $s, flags: PREG_SPLIT_DELIM_CAPTURE); // tags have odd keys
+		$last = array_flip(array_map('strtolower', $parts));
+		$end = null;
+		foreach ($parts as $i => &$part) {
+			if ($i % 2 === 0) {
+				$part = $end ? strtr($part, " \t\r\n", "\x1F\x1E\x1D\x1A") : $part;
+			} elseif ($end) {
+				$end = strtolower($part) === $end ? null : $end;
+			} else {
+				$tag = '</' . strtolower(substr($part, 1));
+				$end = ($last[$tag] ?? 0) > $i ? $tag : null; // an element without the end tag is ignored
+			}
+		}
+
+		return implode('', $parts);
 	}
 
 

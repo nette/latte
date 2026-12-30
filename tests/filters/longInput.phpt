@@ -19,6 +19,12 @@ test('run of spaces inside the string', function () {
 });
 
 
+test('elements without the end tag', function () {
+	$s = str_repeat('<textarea> </pre>', 20_000);
+	assertFast(fn() => Assert::same("\t$s", Filters::indent(new FilterInfo(ContentType::Html), $s)));
+});
+
+
 test('run of newlines at the end', function () {
 	$s = 'a' . str_repeat("\n", 30_000);
 	assertFast(fn() => Assert::same("\t$s", Filters::indent(new FilterInfo(ContentType::Text), $s)));
