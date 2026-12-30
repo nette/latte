@@ -376,6 +376,17 @@ final class PrintContext
 
 
 	/**
+	 * Wraps the class operand of new or instanceof in parentheses if needed.
+	 */
+	public function parenthesizeClass(Node $class): string
+	{
+		return $class instanceof Nodes\NameNode || $class instanceof Expression\VariableNode
+			? $class->print($this)
+			: '(' . $class->print($this) . ')';
+	}
+
+
+	/**
 	 * @param  Nodes\ArgumentNode[]  $args
 	 */
 	public function argumentsAsArray(array $args): string

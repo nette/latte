@@ -24,7 +24,7 @@ class InstanceofNode extends ExpressionNode
 	public function print(PrintContext $context): string
 	{
 		return $context->postfixOp($this, $this->expr, ' instanceof ')
-			. $context->dereferenceExpr($this->class);
+			. $context->parenthesizeClass($this->class);
 	}
 
 

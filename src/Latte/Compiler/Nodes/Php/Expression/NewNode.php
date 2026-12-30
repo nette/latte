@@ -27,7 +27,7 @@ class NewNode extends ExpressionNode
 
 	public function print(PrintContext $context): string
 	{
-		return 'new ' . $context->dereferenceExpr($this->class)
+		return 'new ' . $context->parenthesizeClass($this->class)
 			. ($this->args ? '(' . $context->implode($this->args) . ')' : '');
 	}
 
