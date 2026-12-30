@@ -14,7 +14,7 @@ use Latte\Compiler\Nodes\Html\{AttributeNode, ElementNode};
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\Compiler\Nodes\Php\Expression\VariableNode;
 use Latte\Essential\Nodes\NAttrNode;
-use Latte\Runtime\HtmlHelpers;
+use Latte\Runtime\{FunctionExecutor, HtmlHelpers};
 use function is_string;
 
 
@@ -35,7 +35,7 @@ final class Passes
 		$names = array_keys($functions);
 		$names = array_combine(array_map('strtolower', $names), $names);
 
-		(new NodeTraverser)->traverse($node, function (Node $node) use ($names) {
+		(new NodeTraverser)->traverse($node, function (Node $node) use ($functions, $names) {
 			if (($node instanceof Expression\FunctionCallNode || $node instanceof Expression\FunctionCallableNode)
 				&& $node->name instanceof Php\NameNode
 				&& ($orig = $names[strtolower((string) $node->name)] ?? null)
@@ -46,7 +46,9 @@ final class Passes
 
 				if ($node instanceof Expression\FunctionCallableNode) {
 					return new Expression\AuxiliaryNode(
-						fn() => '(fn(...$ʟ_args) => ($this->global->fn->' . $orig . ')($this, ...$ʟ_args))',
+						FunctionExecutor::isTemplateAware($functions[$orig])
+							? fn() => '(fn(...$ʟ_args) => ($this->global->fn->' . $orig . ')($this, ...$ʟ_args))'
+							: fn() => '\Closure::fromCallable($this->global->fn->getAll()[\'' . $orig . '\'])', // a wrapper would lose references
 					);
 				}
 

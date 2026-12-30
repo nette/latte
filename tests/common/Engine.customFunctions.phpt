@@ -87,3 +87,37 @@ test('first-class callable', function () {
 	Assert::same('own x', $latte->renderToString('{=array_map(own(...), ["x"])[0]}'));
 	Assert::contains('own(...)', $latte->renderToString('{=aware(...)("own(...)")}'));
 });
+
+
+test('first-class callable keeps references', function () {
+	$latte = createLatte();
+	$latte->addFunction('increment', function (int &$x, int $by = 1): void { $x += $by; });
+	Assert::same('6', $latte->renderToString('{var $n = 1}{do increment(...)($n, 5)}{$n}'));
+	Assert::same('5,7', $latte->renderToString('{var $a = [5, 6]}{do array_walk($a, increment(...))}{$a|implode: ","}')); // adds the key
+});
+
+
+test('a dynamic method is a valid callback', function () {
+	$latte = createLatte();
+	$object = new class {
+		public function __call(string $name, array $args): string
+		{
+			return $name . $args[0];
+		}
+	};
+	$latte->addFunction('example', [$object, 'dynamic']);
+	Assert::same('dynamic1', $latte->renderToString('{=example(1)}'));
+	Assert::same('dynamic1', $latte->renderToString('{=example(...)(1)}'));
+});
+
+
+test('a change in template binding changes the compiled class', function () {
+	$latte = createLatte();
+	$template = '{var $f = example(...)}{$f("x")}';
+	$latte->addFunction('example', fn(string $x) => "plain-$x");
+	$class = $latte->getTemplateClass($template);
+	Assert::same('plain-x', $latte->renderToString($template));
+	$latte->addFunction('example', fn(Latte\Runtime\Template $template, string $x) => "bound-$x");
+	Assert::notSame($class, $latte->getTemplateClass($template));
+	Assert::same('bound-x', $latte->renderToString($template));
+});

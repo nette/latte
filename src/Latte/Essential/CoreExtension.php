@@ -219,7 +219,7 @@ final class CoreExtension extends Latte\Extension
 
 	public function getCacheKey(Latte\Engine $engine): mixed
 	{
-		return array_keys($engine->getFunctions());
+		return array_map([Runtime\FunctionExecutor::class, 'isTemplateAware'], $engine->getFunctions());
 	}
 
 
