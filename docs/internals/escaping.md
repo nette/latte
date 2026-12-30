@@ -79,8 +79,9 @@ Code printed by `|noescape` or included from a JS or CSS template cannot be writ
 codes, `<` in it may be an operator. In an HTML `<script>` it is enough to break `</script`;
 inside `<svg>` and `<math>` `<` and `&` become entities, which the browser decodes there.
 `Escaper::isForeign()` finds out by the ancestors and enters the state `html/foreign`
-instead of `html/raw`, except for `text/html`, whose values are escaped with quotes in both; `<foreignObject>`,
-`<desc>` and `<title>` lead back to HTML. When everything the element prints is wrapped in one
+instead of `html/raw`, except for `text/html`, whose values are escaped with quotes in both. Some elements
+lead back to HTML, but only in their own language: `<title>` in SVG, not in MathML. `<annotation-xml>` does so
+only with a certain `encoding`, so it counts as MathML, which is safe. When everything the element prints is wrapped in one
 `<![CDATA[ ]]>`, the state is `html/cdata`: entities do not work there and only `]]>` is split.
 It can arise from two outputs too, so a value is also separated from its neighbours when it ends
 with `]` or starts with `>` or `]>`; the content stays the same. When Latte cannot tell that a print

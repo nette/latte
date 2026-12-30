@@ -27,6 +27,14 @@ final class HtmlHelpers
 		'srcdoc' => ContentType::Html,
 	];
 
+	/** elements with content other than HTML => elements in them that lead back to it (<annotation-xml> does only with an attribute) */
+	public const ForeignElements = [
+		'svg' => ['foreignobject', 'desc', 'title'],
+		'math' => ['mi', 'mo', 'mn', 'ms', 'mtext'],
+		'mglyph' => [],
+		'malignmark' => [],
+	];
+
 	private const BooleanAttributes = [
 		'allowfullscreen' => 1, 'async' => 1, 'autofocus' => 1, 'autoplay' => 1, 'checked' => 1, 'controls' => 1,
 		'default' => 1, 'defer' => 1, 'disabled' => 1, 'formnovalidate' => 1, 'inert' => 1, 'ismap' => 1,
