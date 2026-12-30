@@ -38,3 +38,17 @@ test('HTML indentation', function () {
 	Assert::same("\r\n\t\tword\r\n", Filters::indent($info, "\r\nword\r\n", 2));
 	Assert::same("\r\n      word\r\n", Filters::indent($info, "\r\nword\r\n", 2, '   '));
 });
+
+
+test('content of <textarea> and <pre> is kept', function () {
+	$info = new FilterInfo(ContentType::Html);
+	Assert::same("\t<pre>\n a\n\tb\n</pre>\n\tc", Filters::indent($info, "<pre>\n a\n\tb\n</pre>\nc"));
+	Assert::same("\t<TextArea\nrows=1>\na</TEXTAREA\n\t>\n\tb", Filters::indent($info, "<TextArea\nrows=1>\na</TEXTAREA\n>\nb"));
+	Assert::same("\t<pre>\n<textarea>\n</pre>\n\ta</textarea>\n\tb", Filters::indent($info, "<pre>\n<textarea>\n</pre>\na</textarea>\nb"));
+	Assert::same(
+		"\t<textarea>\n<pre>\n</textarea>\n\ta<pre>\nb</pre>",
+		Filters::indent($info, "<textarea>\n<pre>\n</textarea>\na<pre>\nb</pre>"),
+	);
+	Assert::same("\t<pre>\n\ta<textarea>\nb</textarea>\n\tc", Filters::indent($info, "<pre>\na<textarea>\nb</textarea>\nc")); // unclosed
+	Assert::same("\t</pre>\n\ta<pre>\n\tb", Filters::indent($info, "</pre>\na<pre>\nb"));
+});
