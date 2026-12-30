@@ -10,6 +10,7 @@ namespace Latte\Runtime;
 use Latte;
 use Latte\ContentType;
 use function in_array, is_string, strlen;
+use const ENT_HTML5, ENT_QUOTES;
 
 
 /**
@@ -40,6 +41,36 @@ final class HtmlHelpers
 		$attr = strtolower($attr);
 		return in_array($attr, ['href', 'src', 'action', 'formaction', 'xlink:href'], true)
 			|| ($attr === 'data' && strtolower($tag) === 'object');
+	}
+
+
+	/**
+	 * Returns an empty string instead of a value of a URL attribute that has an unsafe scheme.
+	 */
+	public static function sanitizeUrlAttr(string $s): string
+	{
+		$url = trim(self::decodeAttr($s), "\x00..\x20"); // as browsers do
+		return Latte\Essential\Filters::checkUrl($url) === '' ? '' : $s;
+	}
+
+
+	/**
+	 * Does the text contain a character that cannot be a part of the scheme of a URL?
+	 */
+	public static function endsUrlScheme(string $html): bool
+	{
+		return (bool) preg_match('~[^a-z0-9+.\x00-\x20-]~i', self::decodeAttr($html)); // browsers skip control characters
+	}
+
+
+	/**
+	 * Decodes entities in the value of an attribute. Browsers accept numeric ones without a semicolon too.
+	 */
+	private static function decodeAttr(string $s): string
+	{
+		$s = preg_replace('~&#(?:x[0-9a-f]++|[0-9]++)(?!;)~i', '$0;', $s);
+		$s = preg_replace('~&#(?:x0*+1?[0-9a-f]|0*+(?:[12]?[0-9]|3[01]));~i', "\t", $s); // control characters, PHP leaves them encoded
+		return html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 	}
 
 

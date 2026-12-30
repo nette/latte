@@ -29,7 +29,7 @@ final class Filters
 	 */
 	public static function stripHtml(FilterInfo $info, $s): string
 	{
-		$info->validate([null, 'html', 'html/attr', 'xml', 'xml/attr'], __FUNCTION__);
+		$info->validate([null, 'html', 'html/attr', 'html/attr/url', 'xml', 'xml/attr'], __FUNCTION__);
 		$info->contentType = ContentType::Text;
 		return Latte\Runtime\Filters::convertHtmlToText((string) $s);
 	}
@@ -41,7 +41,7 @@ final class Filters
 	public static function stripTags(FilterInfo $info, $s): string
 	{
 		$info->contentType ??= ContentType::Html;
-		$info->validate(['html', 'html/attr', 'xml', 'xml/attr'], __FUNCTION__);
+		$info->validate(['html', 'html/attr', 'html/attr/url', 'xml', 'xml/attr'], __FUNCTION__);
 		return strip_tags((string) $s);
 	}
 

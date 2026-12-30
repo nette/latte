@@ -9,14 +9,13 @@ namespace Latte\Essential;
 
 use Latte\{CompileException, ContentType, Engine};
 use Latte\Compiler\{Node, NodeHelpers, NodeTraverser, PrintContext};
-use Latte\Compiler\Nodes\{FragmentNode, Php, PrintNode, TemplateNode, TextNode};
+use Latte\Compiler\Nodes\{AreaNode, AuxiliaryNode, FragmentNode, Php, PrintNode, TemplateNode, TextNode};
 use Latte\Compiler\Nodes\Html\{AttributeNode, ElementNode};
 use Latte\Compiler\Nodes\Php\Expression;
 use Latte\Compiler\Nodes\Php\Expression\VariableNode;
 use Latte\Essential\Nodes\NAttrNode;
 use Latte\Runtime\HtmlHelpers;
 use function is_string;
-use const ENT_HTML5, ENT_QUOTES;
 
 
 final class Passes
@@ -151,7 +150,7 @@ final class Passes
 				&& $elem && $node->value && $node->name instanceof TextNode
 				&& HtmlHelpers::isUrlAttribute($elem->name, $node->name->content)
 			) {
-				self::checkUrlScheme($node->value);
+				self::checkUrlScheme($node);
 			}
 		});
 	}
@@ -159,37 +158,58 @@ final class Passes
 
 	/**
 	 * Adds the check to all prints that can form the scheme of a URL composed of several parts.
+	 * Content inserted by other tags is checked when it is converted to the context, unless the tag has |nocheck.
 	 * Returns true if the scheme cannot continue behind the node.
 	 */
-	private static function checkUrlScheme(Node $node, bool $ended = false): bool
+	private static function checkUrlScheme(Node &$node, bool $ended = false): bool
 	{
 		if ($node instanceof TextNode) {
-			$text = html_entity_decode($node->content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-			return $ended || preg_match('~[^a-z0-9+.\x00-\x20-]~i', $text); // browsers skip control characters
-
-		} elseif ($node instanceof PrintNode) {
-			self::addUrlCheck($node->modifier, $ended);
-			return $ended;
+			return $ended || HtmlHelpers::endsUrlScheme($node->content);
 		}
 
-		foreach ($node as $child) {
-			$res = self::checkUrlScheme($child, $ended);
-			if ($node instanceof FragmentNode) { // content of a {tag} may not be printed
-				$ended = $res;
+		$modifier = $node->modifier ?? null;
+		$noCheck = $modifier instanceof Php\ModifierNode && self::isUrlUnchecked($modifier);
+
+		if ($node instanceof PrintNode) {
+			if (!$ended && !$noCheck) {
+				$node->modifier->filters[] = new Php\FilterNode(new Php\IdentifierNode('checkUrl'));
+			}
+		} else {
+			foreach ($node as &$child) {
+				$res = self::checkUrlScheme($child, $ended);
+				if ($node instanceof FragmentNode) { // content of a {tag} may not be printed
+					$ended = $res;
+				}
 			}
 		}
 
+		if ($noCheck && $node instanceof AreaNode) {
+			$node = new AuxiliaryNode(
+				fn(PrintContext $context, AreaNode $node) => self::printInOrdinaryAttribute($context, $node),
+				[$node],
+			);
+		}
 		return $ended;
 	}
 
 
-	private static function addUrlCheck(Php\ModifierNode $modifier, bool $ended = false): void
+	/**
+	 * Is the value exempt from the check? Removes |nocheck, which is not a filter to be called.
+	 */
+	private static function isUrlUnchecked(Php\ModifierNode $modifier): bool
 	{
-		if (
-			!$modifier->removeFilter('nocheck') && !$modifier->removeFilter('noCheck') && !$ended
-			&& !$modifier->hasFilter('datastream') && !$modifier->hasFilter('dataStream')
-		) {
-			$modifier->filters[] = new Php\FilterNode(new Php\IdentifierNode('checkUrl'));
-		}
+		return $modifier->removeFilter('nocheck')
+			|| $modifier->removeFilter('noCheck')
+			|| $modifier->hasFilter('datastream')
+			|| $modifier->hasFilter('dataStream');
+	}
+
+
+	private static function printInOrdinaryAttribute(PrintContext $context, AreaNode $node): string
+	{
+		$context->beginEscape()->enterHtmlAttribute();
+		$res = $node->print($context);
+		$context->restoreEscape();
+		return $res;
 	}
 }

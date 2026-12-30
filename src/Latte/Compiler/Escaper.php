@@ -22,7 +22,8 @@ final class Escaper
 		Text = 'text',
 		JavaScript = 'js',
 		Css = 'css',
-		ICal = 'ical';
+		ICal = 'ical',
+		Url = 'url';
 
 	public const
 		HtmlText = 'html',
@@ -198,7 +199,29 @@ final class Escaper
 				$this->subType = self::JavaScript;
 			} elseif ($name === 'style') {
 				$this->subType = self::Css;
+			} elseif (HtmlHelpers::isUrlAttribute($this->tag, $name)) {
+				$this->subType = self::Url;
 			}
+		}
+	}
+
+
+	/**
+	 * Is it the part of a URL attribute where the scheme can still be formed?
+	 */
+	public function isInUrlScheme(): bool
+	{
+		return $this->state === self::HtmlAttribute && $this->subType === self::Url;
+	}
+
+
+	/**
+	 * Continues as in an ordinary attribute when the text ends the scheme of the URL.
+	 */
+	public function leaveUrlScheme(string $html): void
+	{
+		if (HtmlHelpers::endsUrlScheme($html)) {
+			$this->subType = '';
 		}
 	}
 
@@ -222,7 +245,7 @@ final class Escaper
 				self::HtmlText => 'LR\Filters::escapeHtmlText(' . $str . ')',
 				self::HtmlTag => 'LR\Filters::escapeHtmlTag(' . $str . ')',
 				self::HtmlAttribute => match ($this->subType) {
-					'' => 'LR\Filters::escapeHtmlAttr(' . $str . ')',
+					'', self::Url => 'LR\Filters::escapeHtmlAttr(' . $str . ')', // prints are checked by Passes::checkUrlsPass()
 					self::JavaScript => 'LR\Filters::escapeHtmlAttr(LR\Filters::escapeJs(' . $str . '))',
 					self::Css => 'LR\Filters::escapeHtmlAttr(LR\Filters::escapeCss(' . $str . '))',
 				},
@@ -281,7 +304,10 @@ final class Escaper
 	{
 		return match ($this->contentType) {
 			ContentType::Html => match ($this->state) {
-				self::HtmlAttribute => "LR\\Filters::escapeHtmlQuotes($str)",
+				self::HtmlAttribute => match ($this->subType) {
+					self::Url => "LR\\HtmlHelpers::sanitizeUrlAttr(LR\\Filters::escapeHtmlQuotes($str))",
+					default => "LR\\Filters::escapeHtmlQuotes($str)",
+				},
 				self::HtmlRawText => match ($this->subType) {
 					self::HtmlText => 'LR\Filters::convertHtmlToHtmlRawText(' . $str . ')',
 					default => "LR\\Filters::convertJSToHtmlRawText($str)",
@@ -315,6 +341,10 @@ final class Escaper
 		return match (true) {
 			$source === $dest => [Filters::class, 'nop'],
 			isset(self::Convertors[$source][$dest]) => [Filters::class, self::Convertors[$source][$dest]],
+			$source === self::HtmlAttribute . '/' . self::Url => self::getConvertor(self::HtmlAttribute, $dest),
+			$dest === self::HtmlAttribute . '/' . self::Url => ($convertor = self::getConvertor($source, self::HtmlAttribute))
+				? fn(string $s): string => HtmlHelpers::sanitizeUrlAttr($convertor($s))
+				: null,
 			default => null,
 		};
 	}
