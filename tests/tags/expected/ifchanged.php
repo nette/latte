@@ -2,7 +2,7 @@
 %A%
 		foreach ([1, 1, 2, 3, 3, 3] as $i) /* pos 2:1 */ {
 			echo ' ';
-			if (($ʟ_loc[0] ?? null) !== ($ʟ_tmp = [$i])) {
+			if (($ʟ_loc[0] ?? null) !== ($ʟ_tmp = [$i])) /* pos 2:36 */ {
 				$ʟ_loc[0] = $ʟ_tmp;
 				echo ' ';
 				echo LR\HtmlHelpers::escapeText($i) /* pos 2:51 */;
@@ -11,7 +11,7 @@
 			}
 
 			echo ' ';
-			if (($ʟ_loc[1] ?? null) !== ($ʟ_tmp = ['a', 'b'])) {
+			if (($ʟ_loc[1] ?? null) !== ($ʟ_tmp = ['a', 'b'])) /* pos 2:69 */ {
 				$ʟ_loc[1] = $ʟ_tmp;
 				echo ' const ';
 
@@ -28,7 +28,7 @@
 ';
 		foreach ([1, 1, 2, 3, 3, 3] as $i) /* pos 6:1 */ {
 			echo ' ';
-			if (($ʟ_loc[2] ?? null) !== ($ʟ_tmp = [$i])) {
+			if (($ʟ_loc[2] ?? null) !== ($ʟ_tmp = [$i])) /* pos 6:36 */ {
 				$ʟ_loc[2] = $ʟ_tmp;
 				echo ' ';
 				echo LR\HtmlHelpers::escapeText($i) /* pos 6:51 */;

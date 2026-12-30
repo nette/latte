@@ -71,9 +71,9 @@ Assert::match(
 	<<<'XX'
 		%A%
 				$ʟ_tag = '';
-				$ʟ_tmp = LR\HtmlHelpers::validateTagChange('h' . 1, 'div');
+				$ʟ_tmp = LR\HtmlHelpers::validateTagChange('h' . 1, 'div') /* pos 1:57 */;
 				$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-				echo '<', $ʟ_tmp /* pos 1:1 */;
+				echo '<', $ʟ_tmp;
 				echo ' class="bar" ';
 				if (isset($id)) /* pos 1:18 */ {
 					echo 'id="content"';
@@ -91,8 +91,8 @@ Assert::match(
 Assert::match(
 	<<<'XX'
 		%A%
-				$ʟ_tmp = LR\HtmlHelpers::validateTagChange('b' . 'r', 'img');
-				echo '<', $ʟ_tmp /* pos 1:1 */;
+				$ʟ_tmp = LR\HtmlHelpers::validateTagChange('b' . 'r', 'img') /* pos 1:25 */;
+				echo '<', $ʟ_tmp;
 				echo ' class="bar"></img>';
 		%A%
 		XX,

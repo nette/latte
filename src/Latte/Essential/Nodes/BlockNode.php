@@ -87,7 +87,7 @@ class BlockNode extends StatementNode
 					})(get_defined_vars());
 				} finally {
 					$ʟ_fi = new LR\FilterInfo(%dump);
-					echo %modifyContent(ob_get_clean());
+					echo %modifyContent(ob_get_clean()) %0.line;
 				}
 
 				XX,
@@ -109,7 +109,7 @@ class BlockNode extends StatementNode
 		return $context->format(
 			'$this->renderBlock(%raw, get_defined_vars()'
 			. ($this->modifier->filters || $this->modifier->escape
-				? ', function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %modifyContent($s); }'
+				? ', function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %modifyContent($s) %2.line; }'
 				: '')
 			. ') %2.line;',
 			$context->ensureString($this->block->name, 'Block name'),
@@ -128,17 +128,18 @@ class BlockNode extends StatementNode
 		$this->modifier->escape = $this->modifier->escape || $escaper->getState() === Escaper::HtmlAttribute;
 
 		return $context->format(
-			'$this->addBlock($ʟ_nm = %raw, %dump, [$this->%raw(...)], %dump);
+			'$this->addBlock($ʟ_nm = %raw, %dump, [$this->%raw(...)], %dump) %5.line;
 			$this->renderBlock($ʟ_nm, get_defined_vars()'
 			. ($this->modifier->filters || $this->modifier->escape
-				? ', function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %modifyContent($s); }'
+				? ', function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %modifyContent($s) %5.line; }'
 				: '')
-			. ');',
+			. ') %5.line;',
 			$context->ensureString($this->block->name, 'Block name'),
 			$escaper->export(),
 			$this->block->method,
 			$this->block->layer,
 			$this->modifier,
+			$this->position,
 		);
 	}
 

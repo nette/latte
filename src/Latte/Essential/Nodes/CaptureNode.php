@@ -63,7 +63,7 @@ class CaptureNode extends StatementNode
 
 		$filtered = '';
 		if ($this->modifier->filters) { // arguments of filters are evaluated before the variable
-			$filtered = "\$ʟ_tmp = $value; ";
+			$filtered = $context->format('$ʟ_tmp = %raw %line; ', $value, $this->position);
 			$value = '$ʟ_tmp';
 		}
 
@@ -75,7 +75,7 @@ class CaptureNode extends StatementNode
 				} finally {
 					$ʟ_tmp = %raw;
 				}
-				$ʟ_fi = new LR\FilterInfo(%dump); %raw%node = %raw;
+				$ʟ_fi = new LR\FilterInfo(%dump); %raw%node = %raw %0.line;
 
 
 				XX,

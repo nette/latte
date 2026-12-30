@@ -8,9 +8,9 @@ final class Template%a% extends Latte\Runtime\Template
 %A%
 		echo "\n";
 		$ʟ_tag = '';
-		$ʟ_tmp = LR\HtmlHelpers::validateTagChange($tag, '');
+		$ʟ_tmp = LR\HtmlHelpers::validateTagChange($tag, '') /* pos 3:3 */;
 		$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-		echo '<', $ʟ_tmp /* pos 3:1 */;
+		echo '<', $ʟ_tmp;
 		echo '>';
 		$ʟ_tags[0] = $ʟ_tag;
 		echo '...';
@@ -19,9 +19,9 @@ final class Template%a% extends Latte\Runtime\Template
 
 ';
 		$ʟ_tag = '';
-		$ʟ_tmp = LR\HtmlHelpers::validateTagChange($ns . ':' . $tag, '');
+		$ʟ_tmp = LR\HtmlHelpers::validateTagChange($ns . ':' . $tag, '') /* pos 5:1 */;
 		$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-		echo '<', $ʟ_tmp /* pos 5:1 */;
+		echo '<', $ʟ_tmp;
 		echo '>';
 		$ʟ_tags[1] = $ʟ_tag;
 		echo '...';
@@ -30,9 +30,9 @@ final class Template%a% extends Latte\Runtime\Template
 
 ';
 		$ʟ_tag = '';
-		$ʟ_tmp = LR\HtmlHelpers::validateTagChange('h' . 1, '');
+		$ʟ_tmp = LR\HtmlHelpers::validateTagChange('h' . 1, '') /* pos 7:1 */;
 		$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-		echo '<', $ʟ_tmp /* pos 7:1 */;
+		echo '<', $ʟ_tmp;
 		echo '>';
 		$ʟ_tags[2] = $ʟ_tag;
 		echo '...';

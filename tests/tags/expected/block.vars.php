@@ -23,7 +23,7 @@
 			})(get_defined_vars());
 		} finally {
 			$ʟ_fi = new LR\FilterInfo('html');
-			echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('trim', $ʟ_fi, ob_get_clean()));
+			echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('trim', $ʟ_fi, ob_get_clean())) /* pos 19:1 */;
 		}
 		echo "\n";
 		echo LR\HtmlHelpers::escapeText($var) /* pos %d%:%d% */;
@@ -42,7 +42,7 @@
 			})(get_defined_vars());
 		} finally {
 			$ʟ_fi = new LR\FilterInfo('html');
-			echo ob_get_clean();
+			echo ob_get_clean() /* pos 27:1 */;
 		}
 		echo "\n";
 		echo LR\HtmlHelpers::escapeText($var) /* pos %d%:%d% */;

@@ -18,7 +18,7 @@ final class Template%a% extends Latte\Runtime\Template
 	{
 		extract($this->params);
 
-		$this->parentName = true ? $ext : 'undefined';
+		$this->parentName = true ? $ext : 'undefined' /* pos 2:1 */;
 		return get_defined_vars();
 	}
 

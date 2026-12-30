@@ -50,12 +50,13 @@ class WhileNode extends StatementNode
 				<<<'XX'
 					do %line {
 						%node
-					} while (%node);
+					} while (%node) %line;
 
 					XX,
 				$this->position,
 				$this->content,
 				$this->condition,
+				$this->tagRanges[1] ?? null,
 			)
 			: $context->format(
 				<<<'XX'

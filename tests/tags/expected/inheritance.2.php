@@ -26,7 +26,7 @@ final class Template%a% extends Latte\Runtime\Template
 				trigger_error("Variable \$$ʟ_v overwritten in foreach on line $ʟ_l");
 			}
 		}
-		$this->parentName = 'parent';
+		$this->parentName = 'parent' /* pos 2:1 */;
 		return get_defined_vars();
 	}
 

@@ -12,12 +12,12 @@ final class Template%a% extends Latte\Runtime\Template
 %A%
 		echo '
 <p';
-		$ʟ_tmp = ['title' => 'hello', 'lang' => isset($lang) ? $lang : null];
+		$ʟ_tmp = ['title' => 'hello', 'lang' => isset($lang) ? $lang : null] /* pos 2:4 */;
 		echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'p') /* pos %d%:%d% */;
 		echo '> </p>
 
 <p';
-		$ʟ_tmp = [['title' => 'hello']];
+		$ʟ_tmp = [['title' => 'hello']] /* pos 4:4 */;
 		echo Latte\Essential\Nodes\NAttrNode::attrs($ʟ_tmp, false, tag: 'p') /* pos %d%:%d% */;
 		echo '> </p>
 
@@ -121,8 +121,8 @@ final class Template%a% extends Latte\Runtime\Template
 
 <ul title="for">
 ';
-		for ($i = 0;
-		$i < 3;
+		for ($i = 0 /* pos 49:6 */;
+		$i < 3 /* pos 49:6 */;
 		$i++) /* pos %d%:%d% */ {
 			echo '	<li>';
 			echo LR\HtmlHelpers::escapeText($i) /* pos %d%:%d% */;
@@ -387,9 +387,9 @@ final class Template%a% extends Latte\Runtime\Template
 		ob_start(fn() => '');
 		try {
 			$ʟ_tag = '';
-			$ʟ_tmp = LR\HtmlHelpers::validateTagChange('span', 'div');
+			$ʟ_tmp = LR\HtmlHelpers::validateTagChange('span', 'div') /* pos 124:12 */;
 			$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-			echo '<', $ʟ_tmp /* pos %d%:%d% */;
+			echo '<', $ʟ_tmp;
 			echo '>';
 			$ʟ_tags[8] = $ʟ_tag;
 			ob_start();
@@ -413,9 +413,9 @@ final class Template%a% extends Latte\Runtime\Template
 		ob_start(fn() => '');
 		try {
 			$ʟ_tag = '';
-			$ʟ_tmp = LR\HtmlHelpers::validateTagChange('span', 'div');
+			$ʟ_tmp = LR\HtmlHelpers::validateTagChange('span', 'div') /* pos 125:12 */;
 			$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-			echo '<', $ʟ_tmp /* pos %d%:%d% */;
+			echo '<', $ʟ_tmp;
 			echo '>';
 			$ʟ_tags[9] = $ʟ_tag;
 			ob_start();
@@ -438,9 +438,9 @@ final class Template%a% extends Latte\Runtime\Template
 		echo "\n";
 		if (1) /* pos %d%:%d% */ {
 			$ʟ_tag = '';
-			$ʟ_tmp = LR\HtmlHelpers::validateTagChange('span', 'div');
+			$ʟ_tmp = LR\HtmlHelpers::validateTagChange('span', 'div') /* pos 127:12 */;
 			$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-			echo '<', $ʟ_tmp /* pos %d%:%d% */;
+			echo '<', $ʟ_tmp;
 			echo '>';
 			$ʟ_tags[10] = $ʟ_tag;
 			echo 'n:tag & n:if=1';
@@ -449,9 +449,9 @@ final class Template%a% extends Latte\Runtime\Template
 		}
 		if (0) /* pos %d%:%d% */ {
 			$ʟ_tag = '';
-			$ʟ_tmp = LR\HtmlHelpers::validateTagChange('span', 'div');
+			$ʟ_tmp = LR\HtmlHelpers::validateTagChange('span', 'div') /* pos 128:12 */;
 			$ʟ_tag = '</' . $ʟ_tmp . '>' . $ʟ_tag;
-			echo '<', $ʟ_tmp /* pos %d%:%d% */;
+			echo '<', $ʟ_tmp;
 			echo '>';
 			$ʟ_tags[11] = $ʟ_tag;
 			echo 'n:tag & n:if=0';

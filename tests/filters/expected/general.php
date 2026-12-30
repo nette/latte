@@ -56,7 +56,7 @@ alert();
 			})(get_defined_vars());
 		} finally {
 			$ʟ_fi = new LR\FilterInfo('html');
-			echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('strip', $ʟ_fi, ob_get_clean()));
+			echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('strip', $ʟ_fi, ob_get_clean())) /* pos 17:1 */;
 		}
 		echo '
 
@@ -77,14 +77,14 @@ Nested blocks: ';
 					})(get_defined_vars());
 				} finally {
 					$ʟ_fi = new LR\FilterInfo('html');
-					echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('upper', $ʟ_fi, $this->filters->filterContent('striphtml', $ʟ_fi, ob_get_clean())));
+					echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('upper', $ʟ_fi, $this->filters->filterContent('striphtml', $ʟ_fi, ob_get_clean()))) /* pos 32:54 */;
 				}
 				echo '  Block ';
 
 			})(get_defined_vars());
 		} finally {
 			$ʟ_fi = new LR\FilterInfo('html');
-			echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('truncate', $ʟ_fi, $this->filters->filterContent('striphtml', $ʟ_fi, ob_get_clean()), 20));
+			echo LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('truncate', $ʟ_fi, $this->filters->filterContent('striphtml', $ʟ_fi, ob_get_clean()), 20)) /* pos 32:16 */;
 		}
 		echo '
 </p>

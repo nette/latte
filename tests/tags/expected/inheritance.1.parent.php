@@ -19,7 +19,7 @@ final class Template%a% extends Latte\Runtime\Template
 		try {
 			$this->renderBlock('title', get_defined_vars(), function ($s, $type) {
 				$ʟ_fi = new LR\FilterInfo($type);
-				return LR\Helpers::convertTo($ʟ_fi, 'html/rcdata', $this->filters->filterContent('upper', $ʟ_fi, $this->filters->filterContent('stripHtml', $ʟ_fi, $s)));
+				return LR\Helpers::convertTo($ʟ_fi, 'html/rcdata', $this->filters->filterContent('upper', $ʟ_fi, $this->filters->filterContent('stripHtml', $ʟ_fi, $s))) /* pos 4:9 */;
 			}) /* pos %d%:%d% */;
 		} finally {
 			echo LR\HtmlHelpers::sanitizeTextContent(ob_get_clean(), 'title');
@@ -39,7 +39,7 @@ final class Template%a% extends Latte\Runtime\Template
 		echo "\n";
 		$this->renderBlock('content', [], function ($s, $type) {
 			$ʟ_fi = new LR\FilterInfo($type);
-			return LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('upper', $ʟ_fi, $this->filters->filterContent('stripHtml', $ʟ_fi, $s)));
+			return LR\Helpers::convertTo($ʟ_fi, 'html', $this->filters->filterContent('upper', $ʟ_fi, $this->filters->filterContent('stripHtml', $ʟ_fi, $s))) /* pos 19:3 */;
 		}) /* pos %d%:%d% */;
 		echo '	</div>
 </body>

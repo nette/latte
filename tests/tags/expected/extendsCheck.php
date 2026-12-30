@@ -16,7 +16,7 @@ final class Template%a% extends Latte\Runtime\Template
 			$ʟ_tmp = ob_get_length() ? new LR\Html(ob_get_clean()) : ob_get_clean();
 		}
 		$ʟ_fi = new LR\FilterInfo('html');
-		$foo = $ʟ_tmp;
+		$foo = $ʟ_tmp /* pos 4:1 */;
 
 		echo "\n";
 		$this->renderBlock('content', get_defined_vars()) /* pos %d%:%d% */;
@@ -27,7 +27,7 @@ final class Template%a% extends Latte\Runtime\Template
 	{
 		extract($this->params);
 
-		$this->parentName = 'layout.latte';
+		$this->parentName = 'layout.latte' /* pos 2:1 */;
 		return get_defined_vars();
 	}
 %A%

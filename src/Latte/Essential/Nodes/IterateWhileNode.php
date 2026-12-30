@@ -55,13 +55,14 @@ class IterateWhileNode extends StatementNode
 	{
 		$stmt = $context->format(
 			<<<'XX'
-				if (!$ʟ_it->hasNext() || !(%node)) {
+				if (!$ʟ_it->hasNext() || !(%node)) %line {
 					break;
 				}
 				$ʟ_it->next();
 				[%node, %node] = [$ʟ_it->key(), $ʟ_it->current()];
 				XX,
 			$this->condition,
+			$this->postTest ? $this->tagRanges[1] ?? null : $this->position,
 			$this->foreach->key,
 			$this->foreach->value,
 		);

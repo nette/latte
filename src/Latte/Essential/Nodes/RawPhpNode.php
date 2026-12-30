@@ -35,7 +35,7 @@ class RawPhpNode extends StatementNode
 	public function print(PrintContext $context): string
 	{
 		return $context->format(
-			'%line; %raw ',
+			'; %line %raw ',
 			$this->position,
 			$this->code,
 		);

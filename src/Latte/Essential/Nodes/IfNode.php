@@ -142,7 +142,7 @@ class IfNode extends StatementNode
 					} finally {
 						$ʟ_ifA = ob_get_clean();
 					}
-					echo (%node) ? $ʟ_ifA : $ʟ_ifB %0.line;
+					echo (%node) ? $ʟ_ifA : $ʟ_ifB %line;
 
 
 					XX,
@@ -151,6 +151,7 @@ class IfNode extends StatementNode
 				$this->elseLine,
 				$this->else,
 				$this->condition,
+				$this->condition->position,
 			);
 		}
 
@@ -162,12 +163,13 @@ class IfNode extends StatementNode
 				} finally {
 					$ʟ_ifA = ob_get_clean();
 				}
-				if (%node) %0.line { echo $ʟ_ifA; }
+				if (%node) %line { echo $ʟ_ifA; }
 
 				XX,
 			$this->position,
 			$this->then,
 			$this->condition,
+			$this->condition->position,
 		);
 	}
 

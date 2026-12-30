@@ -37,9 +37,9 @@ d) ';
 	public function blockTest(array $ʟ_args): void
 	{
 		extract($this->params);
-		$var1 = $ʟ_args[0] ?? $ʟ_args['var1'] ?? null;
-		$var2 = $ʟ_args[1] ?? $ʟ_args['var2'] ?? null;
-		$var3 = $ʟ_args[2] ?? $ʟ_args['var3'] ?? null;
+		$var1 = $ʟ_args[0] ?? $ʟ_args['var1'] ?? null /* pos 3:14 */;
+		$var2 = $ʟ_args[1] ?? $ʟ_args['var2'] ?? null /* pos 3:21 */;
+		$var3 = $ʟ_args[2] ?? $ʟ_args['var3'] ?? null /* pos 3:28 */;
 		unset($ʟ_args);
 
 		echo '	Variables ';

@@ -51,7 +51,7 @@ class IfChangedNode extends StatementNode
 		return $this->else
 			? $context->format(
 				<<<'XX'
-					if (($ʟ_loc[%dump] ?? null) !== ($ʟ_tmp = %node)) {
+					if (($ʟ_loc[%dump] ?? null) !== ($ʟ_tmp = %node)) %line {
 						$ʟ_loc[%0.dump] = $ʟ_tmp;
 						%node
 					} else %line {
@@ -62,21 +62,23 @@ class IfChangedNode extends StatementNode
 					XX,
 				$context->generateId(),
 				$this->conditions,
+				$this->position,
 				$this->then,
 				$this->tagRanges[1] ?? null,
 				$this->else,
 			)
 			: $context->format(
 				<<<'XX'
-					if (($ʟ_loc[%dump] ?? null) !== ($ʟ_tmp = %node)) {
+					if (($ʟ_loc[%dump] ?? null) !== ($ʟ_tmp = %node)) %line {
 						$ʟ_loc[%0.dump] = $ʟ_tmp;
-						%2.node
+						%node
 					}
 
 
 					XX,
 				$context->generateId(),
 				$this->conditions,
+				$this->position,
 				$this->then,
 			);
 	}

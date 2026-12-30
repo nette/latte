@@ -54,7 +54,7 @@ class ForNode extends StatementNode
 	{
 		return $context->format(
 			<<<'XX'
-				for (%args; %node; %args) %line {
+				for (%args %3.line; %node %3.line; %args) %line {
 					%node
 				}
 

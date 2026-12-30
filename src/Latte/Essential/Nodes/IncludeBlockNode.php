@@ -85,7 +85,11 @@ class IncludeBlockNode extends StatementNode
 		$content = $this->modifier->filters ? $context->format('%modifyContent($s)', $this->modifier) : '$s';
 		$content = $this->modifier->escape ? $content : $escaper->escapeMandatory($content, $this->position);
 		$contentFilter = match (true) {
-			$content !== '$s' => $context->format('function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %raw; }', $content),
+			$content !== '$s' => $context->format(
+				'function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %raw %line; }',
+				$content,
+				$this->position,
+			),
 			$this->modifier->escape => PhpHelpers::dump($escaper->export()),
 			default => '',
 		};

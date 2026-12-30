@@ -60,7 +60,11 @@ class IncludeFileNode extends StatementNode
 			$context->ensureArguments($this->args),
 			$this->mode,
 			$content !== '$s'
-				? $context->format('function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %raw; }', $content)
+				? $context->format(
+					'function ($s, $type) { $ʟ_fi = new LR\FilterInfo($type); return %raw %line; }',
+					$content,
+					$this->position,
+				)
 				: PhpHelpers::dump($this->modifier->escape ? $escaper->export() : null),
 			$this->position,
 		);

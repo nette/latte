@@ -33,17 +33,17 @@ class TagNode extends AreaNode
 		$res = $this->name
 			? $context->format(
 				<<<'XX'
-					$ʟ_tmp = LR\%raw::validateTagChange(%node, %dump);
+					$ʟ_tmp = LR\%raw::validateTagChange(%node, %dump) %line;
 					%raw
-					echo '<', $ʟ_tmp %line;
+					echo '<', $ʟ_tmp;
 					%node
 					echo %dump;
 					XX,
 				$this->element->contentType === ContentType::Html ? 'HtmlHelpers' : 'XmlHelpers',
 				$this->name,
 				$this->element->name,
+				$this->name->position ?? $this->element->position, // a name composed of several parts has none
 				$captureEnd ? '$ʟ_tag = \'</\' . $ʟ_tmp . \'>\' . $ʟ_tag;' : '',
-				$this->element->position,
 				$this->element->attributes,
 				$this->element->selfClosing ? '/>' : '>',
 			)

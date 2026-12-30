@@ -44,7 +44,7 @@ final class NAttrNode extends StatementNode
 		$xml = $escaper->getContentType() === Latte\ContentType::Xml;
 		$contentTypes = $escaper->getAttributeContentTypes();
 		return $context->format(
-			'$ʟ_tmp = %node;
+			'$ʟ_tmp = %node %7.line;
 			echo %raw::attrs($ʟ_tmp, %dump, %dump?%raw%raw%raw) %line;',
 			$this->args,
 			self::class,

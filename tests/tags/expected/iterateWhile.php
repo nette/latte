@@ -5,7 +5,7 @@
 			echo LR\HtmlHelpers::escapeText($item) /* pos 3:6 */;
 			echo "\n";
 			do /* pos 4:2 */ {
-				if (!$ʟ_it->hasNext() || !($item % 2)) {
+				if (!$ʟ_it->hasNext() || !($item % 2)) /* pos 4:2 */ {
 					break;
 				}
 				$ʟ_it->next();
@@ -36,7 +36,7 @@
 				echo LR\HtmlHelpers::escapeText($item) /* pos 15:9 */;
 				echo "\n";
 
-				if (!$ʟ_it->hasNext() || !($item % 2)) {
+				if (!$ʟ_it->hasNext() || !($item % 2)) /* pos 16:2 */ {
 					break;
 				}
 				$ʟ_it->next();
@@ -67,7 +67,7 @@
 				echo LR\HtmlHelpers::escapeText($i) /* pos 25:16 */;
 				echo "\n";
 
-				if (!$ʟ_it->hasNext() || !(true)) {
+				if (!$ʟ_it->hasNext() || !(true)) /* pos 26:2 */ {
 					break;
 				}
 				$ʟ_it->next();

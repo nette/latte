@@ -15,8 +15,8 @@ $latte->addExtension(new Latte\Essential\RawPhpExtension);
 Assert::match(
 	<<<'XX'
 		%A%
-				/* pos 1:1 */;
-				if ($a) {
+				;
+				/* pos 1:1 */ if ($a) {
 					echo 10;
 				}
 		%A%

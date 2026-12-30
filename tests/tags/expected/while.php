@@ -15,7 +15,7 @@
 			echo "\n";
 
 		}
-		while ($i++ < 10);
+		while ($i++ < 10) /* pos 9:1 */;
 		echo '
 
 ';

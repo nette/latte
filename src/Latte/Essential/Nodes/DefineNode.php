@@ -106,11 +106,12 @@ class DefineNode extends StatementNode
 		$this->block->content = $this->content->print($context); // must be compiled after is added
 
 		return $context->format(
-			'$this->addBlock(%raw, %dump, [$this->%raw(...)], %dump);',
+			'$this->addBlock(%raw, %dump, [$this->%raw(...)], %dump) %line;',
 			$context->ensureString($this->block->name, 'Block name'),
 			$context->getEscaper()->export(),
 			$this->block->method,
 			$this->block->layer,
+			$this->position,
 		);
 	}
 

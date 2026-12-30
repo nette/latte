@@ -27,7 +27,7 @@
 		} finally {
 			$ʟ_ifA = ob_get_clean();
 		}
-		if (true) /* pos 14:1 */ {
+		if (true) /* pos 16:6 */ {
 			echo $ʟ_ifA;
 		}
 		echo '
@@ -50,7 +50,7 @@
 		} finally {
 			$ʟ_ifA = ob_get_clean();
 		}
-		echo (true) ? $ʟ_ifA : $ʟ_ifB /* pos 20:1 */;
+		echo (true) ? $ʟ_ifA : $ʟ_ifB /* pos 24:6 */;
 
 		echo '
 --

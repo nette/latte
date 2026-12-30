@@ -148,13 +148,14 @@ final class TemplateGenerator
 		$res = [];
 		foreach ($params as $i => $param) {
 			$res[] = $context->format(
-				'%node = %raw[%dump] ?? %raw[%dump] ?? %node;',
+				'%node = %raw[%dump] ?? %raw[%dump] ?? %node %line;',
 				$param->var,
 				$cont,
 				$i,
 				$cont,
 				$param->var->name,
 				$param->default,
+				$param->var->position,
 			);
 		}
 
