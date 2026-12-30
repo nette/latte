@@ -228,7 +228,7 @@ final class HtmlHelpers
 	 */
 	public static function convertJSToRawText(mixed $s): string
 	{
-		return preg_replace('#</(script|style)#i', '<\/$1', (string) $s);
+		return preg_replace('#</(script|style|(*F))#i', '<\/$1', (string) $s); // (*F) prevents quadratic time without JIT
 	}
 
 
@@ -237,7 +237,7 @@ final class HtmlHelpers
 	 */
 	public static function convertHtmlToRawText(string $s): string
 	{
-		return preg_replace('#(</?)(script)#i', '$1x-$2', $s);
+		return preg_replace('#(</?)(script|(*F))#i', '$1x-$2', $s); // (*F) prevents quadratic time without JIT
 	}
 
 
@@ -246,14 +246,14 @@ final class HtmlHelpers
 	 */
 	public static function sanitizeDataBlock(string $s): string
 	{
-		$s = preg_replace('#</(?=script)#i', '<\/', $s);
+		$s = preg_replace('#</(?=script|(*F))#i', '<\/', $s); // (*F) prevents quadratic time without JIT
 		$res = '';
 		$offset = 0;
 		while (($start = strpos($s, '<!--', $offset)) !== false) { // <script> inside a comment makes the browser ignore the next </script>
 			$end = strpos($s, '-->', $start + 4);
 			$end = $end === false ? strlen($s) : $end + 3;
 			$res .= substr($s, $offset, $start - $offset)
-				. preg_replace('#<(?=script)#i', '<\\', substr($s, $start, $end - $start));
+				. preg_replace('#<(?=script|(*F))#i', '<\\', substr($s, $start, $end - $start));
 			$offset = $end;
 		}
 
