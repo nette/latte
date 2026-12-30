@@ -36,6 +36,13 @@ Assert::same( // the end tag cannot form from adjacent outputs
 Assert::same('<p>a {<!-- -->{b}} &lt;c&gt;</p>', $latte->renderToString('<p>{$v}</p>', $params));
 Assert::same('<svg><title>a {<!-- -->{b}} &lt;c&gt;</title></svg>', $latte->renderToString('<svg><title>{$v}</title></svg>', $params));
 
+// <svg> written in <textarea> is only text, but <textarea> can be in HTML inside SVG
+Assert::same('<textarea><svg>a {{b}} &lt;c&gt;</svg></textarea>', $latte->renderToString('<textarea><svg>{$v}</svg></textarea>', $params));
+Assert::same(
+	'<svg><foreignObject><textarea>a {{b}} &lt;c&gt;</textarea></foreignObject></svg>',
+	$latte->renderToString('<svg><foreignObject><textarea>{$v}</textarea></foreignObject></svg>', $params),
+);
+
 
 test('filters and blocks', function () use ($latte, $params) {
 	Assert::same(

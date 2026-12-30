@@ -495,14 +495,12 @@ class Escaper
 	 */
 	private static function isRcData(ElementNode $el): bool
 	{
-		$res = false;
 		for (; $el; $el = $el->parent) {
-			if ($el->is('svg') || $el->is('math')) {
-				return false; // <title> in SVG is an ordinary element
+			if (($el->is('textarea') || $el->is('title')) && !self::isForeign($el)) { // <title> in SVG is an ordinary element
+				return true;
 			}
-			$res = $res || $el->is('textarea') || $el->is('title');
 		}
-		return $res;
+		return false;
 	}
 
 
