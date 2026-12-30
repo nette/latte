@@ -284,7 +284,7 @@ class Filters
 	 */
 	public static function convertJSToHtmlRawText($s): string
 	{
-		return preg_replace('#</(script|style)#i', '<\/$1', (string) $s);
+		return preg_replace('#</(script|style|(*F))#i', '<\/$1', (string) $s); // (*F) prevents quadratic time without JIT
 	}
 
 
@@ -293,7 +293,7 @@ class Filters
 	 */
 	public static function convertHtmlToHtmlRawText(string $s): string
 	{
-		return preg_replace('#(</?)(script)#i', '$1x-$2', $s);
+		return preg_replace('#(</?)(script|(*F))#i', '$1x-$2', $s); // (*F) prevents quadratic time without JIT
 	}
 
 
