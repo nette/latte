@@ -153,16 +153,31 @@ the tags would be gone for the filters and the inclusion. Like braces, the end t
 not form from adjacent outputs, so a `<` at the end of a value followed only by a start
 of `/textarea` or `/title` is neutralized too: the `<` of an end tag split between
 outputs is always in the first one.
-The content is escaped for the element it was written in, so `validateTagChange()`
-refuses `n:tag` and a dynamic tag name that would turn an element into `<textarea>` or
-`<title>`, or one of them into another element.
+
+## Elements that the browser reads as text
+
+Latte parses the content of `<textarea>`, `<title>`, `<noscript>`, `<iframe>`, `<xmp>`,
+`<noembed>` and `<noframes>` as HTML, while the browser looks there only for the end tag
+(in `<noscript>` when JavaScript is on). Nothing else has a meaning for it, so neither a comment nor
+the quotes of an attribute protect the content, and `escapeComment`, JSON in an attribute and
+a block of data leave `<` in a value. Escaping of single values cannot solve it, because a value
+often does not know where it lands: a block is escaped in the child template and the `<title>`
+around it is in the layout. Only the element knows, so `ElementNode` buffers its whole content
+and `HtmlHelpers::sanitizeTextContent()` neutralizes the end tag. It must be only the end tag of
+that element, `<noscript><iframe></iframe></noscript>` is common. Not covered is an element whose
+tags Latte does not pair: printed outside of Latte around the output of a template, or closed in
+another place than opened (`{if $x}<noscript>{/if}`), which only strict parsing refuses.
+
+The content is escaped and sanitized for the element it was written in, so `validateTagChange()`
+refuses `n:tag` and a dynamic tag name that would turn an element into one of these, or one of
+them into another element.
 
 In a `<script>` that is not JavaScript (`html/raw/text`, `html/raw/html`) the end tag can be
-composed even with the template itself (`</{$tag}>`), so no escaping of a single output
-suffices. `ElementNode` therefore buffers the whole content and passes it through
-`HtmlHelpers::sanitizeDataBlock()`, which also breaks a `<script` inside `<!--`: the browser
-would ignore the next `</script>` after it. JavaScript is not buffered, `escapeJs` leaves
-neither sequence in a value, and parts printed with `|noescape` are up to the author.
+composed even with the template itself (`</{$tag}>`) too, so `ElementNode` buffers the whole
+content and passes it through `HtmlHelpers::sanitizeDataBlock()`, which also breaks a `<script`
+inside `<!--`: the browser would ignore the next `</script>` after it. JavaScript is not buffered,
+`escapeJs` leaves neither sequence in a value, and parts printed with `|noescape` are up to the
+author.
 
 The browser uses the first of duplicate attributes, while the content is escaped by the
 `type` written directly in the tag, so `scriptTypePass()` refuses any other `type` in the

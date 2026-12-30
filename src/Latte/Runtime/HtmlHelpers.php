@@ -254,6 +254,19 @@ final class HtmlHelpers
 
 
 	/**
+	 * Sanitizes the whole content of an element that the browser reads as text, so that only its own end tag can end it.
+	 */
+	public static function sanitizeTextContent(string $s, string $name): string
+	{
+		return preg_replace_callback(
+			'#<(?=/(\w++))#',
+			fn($m) => strcasecmp($m[1], $name) === 0 ? '&lt;' : '<',
+			$s,
+		);
+	}
+
+
+	/**
 	 * Converts HTML text to quoted attribute.
 	 */
 	public static function convertHtmlToAttr(string $s): string
@@ -589,11 +602,12 @@ final class HtmlHelpers
 
 
 	/**
-	 * Checks if the browser does not parse the content of the element as HTML, only decodes entities in it.
+	 * Checks if the browser reads the content of the element as text and looks only for its end tag. It does so
+	 * in <noscript> when JavaScript is enabled. Content of <script> and <style> has escaping of its own.
 	 */
-	public static function isRcDataElement(string $name): bool
+	public static function isTextElement(string $name): bool
 	{
-		return in_array(strtolower($name), ['textarea', 'title'], true);
+		return in_array(strtolower($name), ['textarea', 'title', 'noscript', 'iframe', 'xmp', 'noembed', 'noframes'], true);
 	}
 
 
@@ -665,19 +679,29 @@ final class HtmlHelpers
 	public static function validateTagChange(mixed $name, ?string $origName = null): string
 	{
 		$name ??= $origName;
+		$origName ??= 'div'; // non-void is default
 		if (!is_string($name)) {
 			throw new Latte\RuntimeException('Tag name must be string, ' . get_debug_type($name) . ' given');
 
 		} elseif (!preg_match('~' . Latte\Compiler\TemplateLexer::ReTagName . '$~DAu', $name)) {
 			throw new Latte\RuntimeException("Invalid tag name '$name'");
 
-		} elseif (self::isVoidElement($name) !== self::isVoidElement($origName ?? 'div') // non-void is default
-			|| in_array(strtolower($name), ['style', 'script'], true)
-			|| self::isRcDataElement($name) !== self::isRcDataElement($origName ?? 'div') // their content is escaped differently
+		} elseif (self::isVoidElement($name) !== self::isVoidElement($origName)
+			|| (strcasecmp($name, $origName) !== 0 && (self::isBoundToName($name) || self::isBoundToName($origName)))
 		) {
 			throw new Latte\RuntimeException("Forbidden: Cannot change element to <$name>");
 		}
 		return $name;
+	}
+
+
+	/**
+	 * Does Latte escape the attributes or the content of the element according to its name written in the template?
+	 */
+	private static function isBoundToName(string $name): bool
+	{
+		return self::isTextElement($name)
+			|| in_array(strtolower($name), ['script', 'style'], true);
 	}
 
 

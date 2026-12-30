@@ -161,7 +161,19 @@ Assert::exception(
 	'Forbidden: Cannot change element to <textarea>',
 );
 
-Assert::same('<title></title>', $latte->renderToString('<textarea n:tag="title"></textarea>'));
+Assert::exception(
+	fn() => $latte->renderToString('<textarea n:tag="title"></textarea>'),
+	Latte\RuntimeException::class,
+	'Forbidden: Cannot change element to <title>',
+);
+
+Assert::exception(
+	fn() => $latte->renderToString('<{$tag}></{$tag}>', ['tag' => 'noscript']),
+	Latte\RuntimeException::class,
+	'Forbidden: Cannot change element to <noscript>',
+);
+
+Assert::same('<Title></Title>', $latte->renderToString('<title n:tag="Title"></title>'));
 
 
 Assert::exception(

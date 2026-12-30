@@ -13,9 +13,16 @@ final class Template%a% extends Latte\Runtime\Template
 		echo "\n";
 		$this->createTemplate('../include3.latte', $this->getNamedParameters(), 'include')->renderToContentType('html') /* pos 5:1 */;
 		echo '
-<textarea>
+<textarea>';
+		ob_start(fn() => '');
+		try {
+			echo '
 pre
-</textarea>
+';
+		} finally {
+			echo LR\HtmlHelpers::sanitizeTextContent(ob_get_clean(), 'textarea');
+		}
+		echo '</textarea>
 
 Parent: ';
 		echo LR\HtmlHelpers::escapeText(($this->global->fn->info)($this, )) /* pos 11:9 */;

@@ -15,10 +15,15 @@ final class Template%a% extends Latte\Runtime\Template
 		echo '<!DOCTYPE html>
 <head>
 	<title>';
-		$this->renderBlock('title', get_defined_vars(), function ($s, $type) {
-			$ʟ_fi = new LR\FilterInfo($type);
-			return LR\Helpers::convertTo($ʟ_fi, 'html/rcdata', $this->filters->filterContent('upper', $ʟ_fi, $this->filters->filterContent('stripHtml', $ʟ_fi, $s)));
-		}) /* pos %d%:%d% */;
+		ob_start(fn() => '');
+		try {
+			$this->renderBlock('title', get_defined_vars(), function ($s, $type) {
+				$ʟ_fi = new LR\FilterInfo($type);
+				return LR\Helpers::convertTo($ʟ_fi, 'html/rcdata', $this->filters->filterContent('upper', $ʟ_fi, $this->filters->filterContent('stripHtml', $ʟ_fi, $s)));
+			}) /* pos %d%:%d% */;
+		} finally {
+			echo LR\HtmlHelpers::sanitizeTextContent(ob_get_clean(), 'title');
+		}
 		echo '</title>
 </head>
 
