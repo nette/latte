@@ -9,7 +9,6 @@ namespace Latte\Compiler;
 
 use Latte\CompileException;
 use function count, is_float, is_int, strlen;
-use const PREG_SET_ORDER, PREG_UNMATCHED_AS_NULL;
 
 
 /**
@@ -103,8 +102,8 @@ final class TagLexer
 
 			(?<Php_Whitespace>  [ \t\r\n]+  )|
 			( (?<Php_ConstantEncapsedString>  '  )  (?<rest>  ( \\. | [^'\\] )*  '  )?  )|
-			( (?<string>  "  )  .*  )|
-			( (?<Php_StartHeredoc>  <<< [ \t]* (?: (?&label) | ' (?&label) ' | " (?&label) " ) \r?\n  ) .*  )|
+			(?<string>  "  )|
+			(?<Php_StartHeredoc>  <<< [ \t]* (?: (?&label) | ' (?&label) ' | " (?&label) " ) \r?\n  )|
 			( (?<Php_Comment>  /\*  )   (?<rest>  .*?\*/  )?  )|
 			(?<Php_Variable>  \$  (?&label)  )|
 			(?<Php_Float>
@@ -174,20 +173,14 @@ final class TagLexer
 			(?<Php_ObjectCast>  \( [ \t]* object [ \t]* \)  )|
 			(?<Php_BoolCast>  \( [ \t]* bool [ \t]* \)  )|
 			(?<Php_ExpandCast>  \( [ \t]* expand [ \t]* \)  )|
-			( (?<end>  /?}  ) .* )|
+			(?<end>  /?}  )|
 			(?<char>  [;:,.|^&+/*=%!\~$<>?@#(){[\]-]  )|
 			(?<badchar>  .  )
 			~xsA
 			XX;
 
 		$depth = 0;
-		matchRE:
-		preg_match_all($re, $this->input, $matches, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL, $this->offset);
-		if (preg_last_error()) {
-			throw new CompileException(preg_last_error_msg());
-		}
-
-		foreach ($matches as $m) {
+		while ($m = $this->match($re, $this->offset)) {
 			if (isset($m['char'])) {
 				if ($m['char'] === '{') {
 					$depth++;
@@ -202,8 +195,6 @@ final class TagLexer
 				foreach (str_split($m['end']) as $ch) {
 					$this->addToken(null, $ch);
 				}
-
-				goto matchRE;
 
 			} elseif (isset($m[$type = 'Php_ObjectOperator'])
 				|| isset($m[$type = 'Php_NullsafeObjectOperator'])
@@ -257,7 +248,6 @@ final class TagLexer
 						[new Token(Token::Php_ConstantEncapsedString, '"' . $token?->text . '"', $pos)],
 					);
 				}
-				goto matchRE;
 
 			} elseif (isset($m['Php_Integer'])) {
 				$num = PhpHelpers::decodeNumber($m['Php_Integer']);
@@ -277,7 +267,6 @@ final class TagLexer
 					$end = $this->tokenizeString($endRe);
 					$this->addToken(Token::Php_EndHeredoc, $end);
 				}
-				goto matchRE;
 
 			} elseif (isset($m['Php_Comment'])) {
 				isset($m['rest'])
@@ -305,7 +294,7 @@ final class TagLexer
 			~(?J)(?n)   # allow duplicate named groups, no auto capture
 			(?(DEFINE) (?<label>  [a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*  ) )
 
-			( (?<Php_CurlyOpen>  \{\$  )  .*  )|
+			(?<Php_CurlyOpen>  \{\$  )|
 			(?<Php_DollarOpenCurlyBraces>  \$\{  )|
 			( (?<Php_Variable>  \$  (?&label)  )
 				(
@@ -333,18 +322,12 @@ final class TagLexer
 				)
 			)|
 			XX . "
-			((?<end>  $endRe  )  .*  )|
+			(?<end>  $endRe  )|
 			(?<char>  ( \\\\. | [^\\\\] )  )
 			~xsA";
 
-		matchRE:
-		preg_match_all($re, $this->input, $matches, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL, $this->offset);
-		if (preg_last_error()) {
-			throw new CompileException(preg_last_error_msg());
-		}
-
 		$buffer = '';
-		foreach ($matches as $m) {
+		while ($m = $this->match($re, $this->offset + strlen($buffer))) {
 			if (isset($m['char'])) {
 				$buffer .= $m['char'];
 				continue;
@@ -359,7 +342,6 @@ final class TagLexer
 				if (($this->input[$this->offset] ?? null) === '}') {
 					$this->addToken(null, '}');
 				}
-				goto matchRE;
 
 			} elseif (isset($m['Php_DollarOpenCurlyBraces'])) {
 				throw new CompileException('Syntax ${...} is not supported.', $this->position);
@@ -398,6 +380,18 @@ final class TagLexer
 		}
 
 		throw new CompileException('Unterminated string.', $this->position->advance($buffer));
+	}
+
+
+	/** @return array<?string> */
+	private function match(string $re, int $offset): array
+	{
+		preg_match($re, $this->input, $matches, PREG_UNMATCHED_AS_NULL, $offset);
+		if (preg_last_error()) {
+			throw new CompileException(preg_last_error_msg());
+		}
+
+		return $matches;
 	}
 
 
