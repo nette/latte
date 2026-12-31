@@ -7,10 +7,11 @@
 
 namespace Latte\Essential\Nodes;
 
-use Latte\CompileException;
+use Latte\{CompileException, Runtime as LR};
 use Latte\Compiler\Nodes\Php\Expression\ArrayNode;
 use Latte\Compiler\Nodes\StatementNode;
 use Latte\Compiler\{PrintContext, Tag};
+use function is_array;
 
 
 /**
@@ -38,10 +39,30 @@ final class NClassNode extends StatementNode
 	public function print(PrintContext $context): string
 	{
 		return $context->format(
-			'echo ($ʟ_tmp = array_filter(%node)) ? \' class="\' . LR\HtmlHelpers::escapeAttr(implode(" ", array_unique($ʟ_tmp))) . \'"\' : "" %line;',
+			'echo %raw::classAttribute(%node) %line;',
+			self::class,
 			$this->args,
 			$this->position,
 		);
+	}
+
+
+	/** @param  array<mixed>  $args */
+	public static function classAttribute(array $args): string
+	{
+		$classes = [];
+		foreach ($args as $arg) {
+			if (is_array($arg)) {
+				foreach ($arg as $name => $value) {
+					$classes[] = $value === true ? $name : $value;
+				}
+			} else {
+				$classes[] = $arg;
+			}
+		}
+
+		$classes = array_filter($classes);
+		return $classes ? ' class="' . LR\HtmlHelpers::escapeAttr(implode(' ', array_unique($classes))) . '"' : '';
 	}
 
 

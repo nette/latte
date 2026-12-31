@@ -24,7 +24,7 @@ final class Template%a% extends Latte\Runtime\Template
 ';
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator([1, 2, 3], $ʟ_it ?? null) as $foo) /* pos %d%:%d% */ {
 			echo '	<b';
-			echo ($ʟ_tmp = array_filter([$iterator->even ? 'even' : null])) ? ' class="' . LR\HtmlHelpers::escapeAttr(implode(" ", array_unique($ʟ_tmp))) . '"' : "" /* pos %d%:%d% */;
+			echo Latte\Essential\Nodes\NClassNode::classAttribute([$iterator->even ? 'even' : null]) /* pos %d%:%d% */;
 			echo '>item</b>
 ';
 
@@ -34,7 +34,7 @@ final class Template%a% extends Latte\Runtime\Template
 		echo "\n";
 		foreach ($iterator = $ʟ_it = new Latte\Essential\CachingIterator([1, 2, 3], $ʟ_it ?? null) as $foo) /* pos %d%:%d% */ {
 			echo '<p';
-			echo ($ʟ_tmp = array_filter([$iterator->even ? 'even' : null])) ? ' class="' . LR\HtmlHelpers::escapeAttr(implode(" ", array_unique($ʟ_tmp))) . '"' : "" /* pos %d%:%d% */;
+			echo Latte\Essential\Nodes\NClassNode::classAttribute([$iterator->even ? 'even' : null]) /* pos %d%:%d% */;
 			echo '>';
 			echo LR\HtmlHelpers::escapeText($foo) /* pos %d%:%d% */;
 			echo '</p>
@@ -45,14 +45,14 @@ final class Template%a% extends Latte\Runtime\Template
 
 		echo '
 <p';
-		echo ($ʟ_tmp = array_filter(['foo', false ? 'first' : null, 'odd', true ? 'foo' : 'bar'])) ? ' class="' . LR\HtmlHelpers::escapeAttr(implode(" ", array_unique($ʟ_tmp))) . '"' : "" /* pos %d%:%d% */;
+		echo Latte\Essential\Nodes\NClassNode::classAttribute(['foo', false ? 'first' : null, 'odd', true ? 'foo' : 'bar']) /* pos %d%:%d% */;
 		echo '>n:class</p>
 
 <p';
-		echo ($ʟ_tmp = array_filter([false ? 'first' : null])) ? ' class="' . LR\HtmlHelpers::escapeAttr(implode(" ", array_unique($ʟ_tmp))) . '"' : "" /* pos %d%:%d% */;
+		echo Latte\Essential\Nodes\NClassNode::classAttribute([false ? 'first' : null]) /* pos %d%:%d% */;
 		echo '>n:class empty</p>
 <p';
-		echo ($ʟ_tmp = array_filter([true ? 'bem--modifier' : null])) ? ' class="' . LR\HtmlHelpers::escapeAttr(implode(" ", array_unique($ʟ_tmp))) . '"' : "" /* pos %d%:%d% */;
+		echo Latte\Essential\Nodes\NClassNode::classAttribute([true ? 'bem--modifier' : null]) /* pos %d%:%d% */;
 		echo '>n:class with BEM</p>
 
 
@@ -246,7 +246,7 @@ final class Template%a% extends Latte\Runtime\Template
 		if (true) /* pos %d%:%d% */ {
 			$ʟ_tag = '</b>' . $ʟ_tag;
 			echo '<b';
-			echo ($ʟ_tmp = array_filter(['first'])) ? ' class="' . LR\HtmlHelpers::escapeAttr(implode(" ", array_unique($ʟ_tmp))) . '"' : "" /* pos %d%:%d% */;
+			echo Latte\Essential\Nodes\NClassNode::classAttribute(['first']) /* pos %d%:%d% */;
 			echo '>';
 		}
 		$ʟ_tags[3] = $ʟ_tag;
