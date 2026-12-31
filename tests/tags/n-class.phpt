@@ -53,6 +53,30 @@ Assert::match(
 );
 
 
+Assert::same(
+	'<div class="a b"></div>',
+	$latte->renderToString('<div n:class="$classes"></div>', ['classes' => ['a', 'b']]),
+);
+Assert::same(
+	'<div class="first active a&amp;b last"></div>',
+	$latte->renderToString('<div n:class="first, $classes, last"></div>', [
+		'classes' => ['active' => true, 'hidden' => false, 'first', 'a&b', 'a&b'],
+	]),
+);
+Assert::same(
+	'<div></div>',
+	$latte->renderToString('<div n:class="$classes"></div>', ['classes' => [null, false, '', 'hidden' => false]]),
+);
+Assert::same(
+	'<div class="a b"></div>',
+	$latte->renderToString('<div n:class="...$classes"></div>', ['classes' => ['a', 'b', 'a']]),
+);
+Assert::same(
+	'<div class="active b"></div>',
+	$latte->renderToString('<div n:class="...$classes"></div>', ['classes' => ['active' => true, 'hidden' => false, 'b']]),
+);
+
+
 Assert::exception(
 	fn() => $latte->compile('<div n:class/>'),
 	Latte\CompileException::class,
