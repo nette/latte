@@ -17,8 +17,8 @@ use const PHP_VERSION_ID;
  */
 class Engine
 {
-	public const Version = '3.0.29';
-	public const VersionId = 30029;
+	public const Version = '3.0.30';
+	public const VersionId = 30030;
 
 	/** @deprecated use Engine::Version */
 	public const
